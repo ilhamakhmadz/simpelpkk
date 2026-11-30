@@ -24,3 +24,4 @@ ALTER TABLE `tbl_keg_pokja_4`
   ADD COLUMN `prog_kesehatan`         INT(11) DEFAULT 0 AFTER `kk_asuransi_kesehatan`,
   ADD COLUMN `prog_kelestarian`       INT(11) DEFAULT 0 AFTER `prog_kesehatan`,
   ADD COLUMN `prog_perencanaan_sehat` INT(11) DEFAULT 0 AFTER `prog_kelestarian`;
+ 

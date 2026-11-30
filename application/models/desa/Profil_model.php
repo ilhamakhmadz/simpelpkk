@@ -408,27 +408,97 @@ class Profil_model extends MY_Model
     }
 
     // HOME DASHBOARD
-    public function get_all_penduduk()
+
+    /**
+     * Daftar tahun yang memiliki data pkk (visible) secara menurun.
+     * Dipakai untuk filter tahun pada dashboard.
+     */
+    public function get_years()
     {
-        $year = date('Y');
-        $this->db->select('SUM(jml_perempuan) as perempuan, SUM(jml_laki) as laki, SUM(jml_penduduk) as penduduk');
+        $this->db->distinct();
+        $this->db->select('date_year');
         $this->db->from($this->table);
         $this->db->where($this->table . '.visible', 1);
-        $this->db->where($this->table . '.date_year', $year);
+        $this->db->where($this->table . '.date_year IS NOT NULL', null, false);
+        $this->db->where($this->table . ".date_year <> ''", null, false);
+        $this->db->order_by('date_year', 'DESC');
+        $rows = $this->db->get()->result();
+        $years = array();
+        foreach ($rows as $r) {
+            if (!empty($r->date_year)) {
+                $years[] = $r->date_year;
+            }
+        }
+        return $years;
+    }
+
+    /**
+     * Terapkan pembatasan tahun pada query builder.
+     * $year numerik -> filter date_year = tahun tsb (perilaku asli dashboard).
+     * $year 'all'   -> ambil baris tahun TERBARU per wilayah, sehingga kecamatan/
+     *                  desa yang melapor di beberapa tahun tidak dihitung dobel.
+     * $level null   -> tidak memfilter level pada subquery (semua level, sama
+     *                  seperti perilaku agregasi asli dashboard).
+     */
+    private function _limit_year($year, $region_col, $level = null)
+    {
+        if ($year !== 'all' && $year !== null && $year !== '') {
+            $this->db->where($this->table . '.date_year', (int) $year);
+        } else {
+            $lvl = ($level === null) ? '' : (' AND p2.level=' . $this->db->escape($level));
+            $sub = "SELECT MAX(p2.date_year) FROM " . $this->table . " p2 "
+                 . "WHERE p2.visible=1" . $lvl . " "
+                 . "AND p2." . $region_col . " = " . $this->table . "." . $region_col;
+            $this->db->where($this->table . ".date_year = ($sub)", null, false);
+        }
+    }
+
+    /**
+     * Batasi query ke wilayah user yang login (scope). $scope berisi pasangan
+     * kolom=>nilai (kode_kecamatan, kode_desa, dusun, rw, rt). Kolom 'level'
+     * dan 'regional' diabaikan di sini (dipakai pemanggil).
+     *
+     * @param array $scope
+     * @param array $cols  Daftar kolom wilayah yang boleh diterapkan.
+     */
+    private function _apply_scope($scope, $cols = null)
+    {
+        if (empty($scope) || !is_array($scope)) {
+            return;
+        }
+        $cols = $cols ?: array('kode_kecamatan', 'kode_desa', 'dusun', 'rw', 'rt');
+        foreach ($cols as $c) {
+            if (isset($scope[$c]) && $scope[$c] !== '' && $scope[$c] !== null) {
+                $this->db->where($this->table . '.' . $c, $scope[$c]);
+            }
+        }
+    }
+
+    /** Kolom wilayah paling spesifik dari scope (untuk subquery tahun terbaru). */
+    private function _region_key($scope)
+    {
+        foreach (array('rt', 'rw', 'dusun', 'kode_desa', 'kode_kecamatan') as $c) {
+            if (isset($scope[$c]) && $scope[$c] !== '' && $scope[$c] !== null) {
+                return $c;
+            }
+        }
+        return 'kode_kecamatan';
+    }
+
+    public function get_all_penduduk($year = 'all', $scope = array())
+    {
+        // Baris agregat pada level user (admin -> 'kecamatan').
+        $agg = !empty($scope['level']) ? $scope['level'] : 'kecamatan';
+        $this->db->select('SUM(jml_penduduk) as penduduk, SUM(jml_laki) as laki, SUM(jml_perempuan) as perempuan');
+        $this->db->from($this->table);
+        $this->db->where($this->table . '.visible', 1);
+        $this->db->where($this->table . '.level', $agg);
+        $this->_apply_scope($scope);
+        $this->_limit_year($year, $this->_region_key($scope), $agg);
         $res = $this->db->get()->row();
 
-        if (!$res || empty($res->penduduk)) {
-            $this->db->select_max('date_year');
-            $this->db->where('visible', 1);
-            $max_y_row = $this->db->get($this->table)->row();
-            if ($max_y_row && !empty($max_y_row->date_year)) {
-                $year = $max_y_row->date_year;
-                $this->db->select('SUM(jml_perempuan) as perempuan, SUM(jml_laki) as laki, SUM(jml_penduduk) as penduduk');
-                $this->db->from($this->table);
-                $this->db->where($this->table . '.visible', 1);
-                $this->db->where($this->table . '.date_year', $year);
-                $res = $this->db->get()->row();
-            }
+        if (!$res) {
+            $res = (object) array('perempuan' => 0, 'laki' => 0, 'penduduk' => 0);
         }
         return $res;
     }
@@ -441,30 +511,16 @@ class Profil_model extends MY_Model
         return $this->db->get()->row();
     }
 
-    public function get_by_desa()
+    public function get_by_desa($year = 'all', $scope = array())
     {
-        $year = date('Y');
-        $this->db->select('1');
-        $this->db->from($this->table);
-        $this->db->where('visible', 1);
-        $this->db->where('date_year', $year);
-        $exists = $this->db->get()->num_rows() > 0;
-
-        if (!$exists) {
-            $this->db->select_max('date_year');
-            $this->db->where('visible', 1);
-            $max_y_row = $this->db->get($this->table)->row();
-            if ($max_y_row && !empty($max_y_row->date_year)) {
-                $year = $max_y_row->date_year;
-            }
-        }
-
         $this->db->select('Nama_Desa as nama_desa, Nama_Kecamatan as nama_kecamatan, SUM(jml_perempuan) as perempuan, SUM(jml_laki) as laki, SUM(jml_penduduk) as penduduk');
         $this->db->from($this->table);
         $this->db->join($this->kecamatan, $this->kecamatan . '.Kd_Kec = ' . $this->table . '.kode_kecamatan');
         $this->db->join($this->desa, $this->desa . '.Kd_Desa = ' . $this->table . '.kode_desa');
         $this->db->where($this->table . '.visible', 1);
-        $this->db->where($this->table . '.date_year', $year);
+        $this->db->where($this->table . '.level', 'desa');
+        $this->_apply_scope($scope, array('kode_kecamatan', 'kode_desa', 'dusun', 'rw', 'rt'));
+        $this->_limit_year($year, 'kode_desa', 'desa');
         $this->db->group_by($this->table . '.kode_desa');
         $this->db->order_by($this->table . '.kode_desa', 'DESC');
         return $this->db->get()->result();
@@ -478,29 +534,16 @@ class Profil_model extends MY_Model
         return $this->db->get()->row();
     }
 
-    public function get_by_kecamatan()
+    public function get_by_kecamatan($year = 'all', $scope = array())
     {
-        $year = date('Y');
-        $this->db->select('1');
-        $this->db->from($this->table);
-        $this->db->where('visible', 1);
-        $this->db->where('date_year', $year);
-        $exists = $this->db->get()->num_rows() > 0;
-
-        if (!$exists) {
-            $this->db->select_max('date_year');
-            $this->db->where('visible', 1);
-            $max_y_row = $this->db->get($this->table)->row();
-            if ($max_y_row && !empty($max_y_row->date_year)) {
-                $year = $max_y_row->date_year;
-            }
-        }
-
         $this->db->select('Nama_Kecamatan as nama_kecamatan, SUM(jml_perempuan) as perempuan, SUM(jml_laki) as laki, SUM(jml_penduduk) as penduduk');
         $this->db->from($this->table);
         $this->db->join($this->kecamatan, $this->kecamatan . '.Kd_Kec = ' . $this->table . '.kode_kecamatan');
         $this->db->where($this->table . '.visible', 1);
-        $this->db->where($this->table . '.date_year', $year);
+        $this->db->where($this->table . '.level', 'kecamatan');
+        // Hanya batasi per kecamatan (baris level kecamatan tidak punya kode_desa).
+        $this->_apply_scope($scope, array('kode_kecamatan'));
+        $this->_limit_year($year, 'kode_kecamatan', 'kecamatan');
         $this->db->group_by($this->table . '.kode_kecamatan');
         $this->db->order_by($this->table . '.kode_kecamatan', 'DESC');
         return $this->db->get()->result();

@@ -10,17 +10,6 @@
     border: none;
     padding: 1.5rem 2rem;
 }
-.login-item {
-    padding: 1rem 1.5rem;
-    border-bottom: 1px solid #f8fafc;
-    transition: background 0.2s ease;
-}
-.login-item:hover {
-    background: #f8fafc;
-}
-.login-item:last-child {
-    border-bottom: none;
-}
 .avatar-circle {
     width: 42px;
     height: 42px;
@@ -30,6 +19,14 @@
     justify-content: center;
     font-weight: 700;
     font-size: 0.85rem;
+    background: rgba(102,126,234,.1);
+    color: #667eea;
+    flex-shrink: 0;
+}
+#kt_table_last_login thead th {
+    text-transform: uppercase;
+    font-size: 0.75rem;
+    letter-spacing: 0.5px;
 }
 </style>
 
@@ -37,91 +34,77 @@
     <div class="content fs-6 d-flex flex-column-fluid" id="kt_content">
         <div class="container">
 
-            <!--begin::Row-->
-            <div class="row g-5">
-                <!-- Operator (RT/RW/Dusun) Last Login -->
-                <div class="col-lg-6">
-                    <div class="card login-activity-card">
-                        <div class="card-header">
-                            <h3 class="card-title text-white mb-0">
-                                <i class="fa fa-user-circle me-2"></i>Last Login &mdash; User Operator
-                            </h3>
-                            <p class="text-white opacity-75 mb-0 mt-1 fs-7">Level RT, RW, Dusun</p>
-                        </div>
-                        <div class="card-body p-0">
-                            <?php if (empty($last_login_operator)): ?>
-                            <div class="p-5 text-center text-muted">
-                                <i class="fa fa-inbox fa-2x mb-3 d-block"></i>
-                                Belum ada data login operator.
-                            </div>
-                            <?php else: ?>
-                            <div class="list-group list-group-flush">
-                                <?php foreach ($last_login_operator as $user): ?>
-                                <div class="login-item d-flex align-items-center justify-content-between">
-                                    <div class="d-flex align-items-center">
-                                        <div class="avatar-circle me-3" style="background:rgba(102,126,234,.1);color:#667eea;">
-                                            <?= strtoupper(substr($user->first_name, 0, 1)) ?>
+            <!--begin::Card-->
+            <div class="card login-activity-card">
+                <div class="card-header">
+                    <h3 class="card-title text-white mb-0">
+                        <i class="fa fa-user-circle me-2"></i>Last Login Activity
+                    </h3>
+                    <p class="text-white opacity-75 mb-0 mt-1 fs-7">User Operator (RT/RW/Dusun), Kecamatan &amp; Desa</p>
+                </div>
+                <div class="card-body p-5">
+                    <!--begin::Pencarian-->
+                    <div class="mb-5">
+                        <input type="text" id="cari_last_login" class="form-control form-control-solid"
+                               style="max-width:400px;border-radius:.65rem;"
+                               placeholder="Cari nama, desa, kecamatan, atau level...">
+                    </div>
+                    <!--end::Pencarian-->
+
+                    <div class="table-responsive">
+                        <table class="table table-row-bordered table-row-gray-300 align-middle gs-0 gy-3" id="kt_table_last_login">
+                            <thead>
+                                <tr class="text-muted fw-bold">
+                                    <th>Nama User</th>
+                                    <th>Level</th>
+                                    <th>Desa</th>
+                                    <th>Kecamatan</th>
+                                    <th>Terakhir Login</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <?php
+                                $level_names = array(3 => 'Kecamatan', 4 => 'Desa', 7 => 'Operator');
+                                if (empty($last_login)): ?>
+                                <tr>
+                                    <td colspan="5" class="text-center text-muted py-10">
+                                        <i class="fa fa-inbox fa-2x mb-3 d-block"></i>
+                                        Belum ada data last login.
+                                    </td>
+                                </tr>
+                                <?php else:
+                                    foreach ($last_login as $user):
+                                    $nama_lengkap = trim($user->first_name . ' ' . $user->last_name);
+                                ?>
+                                <tr>
+                                    <td>
+                                        <div class="d-flex align-items-center">
+                                            <div class="avatar-circle me-3"><?= strtoupper(substr($nama_lengkap, 0, 1)) ?></div>
+                                            <span class="fw-bold text-gray-800"><?= htmlspecialchars($nama_lengkap) ?></span>
                                         </div>
-                                        <div>
-                                            <span class="fw-bold text-gray-800 fs-6 d-block"><?= htmlspecialchars($user->first_name . ' ' . $user->last_name) ?></span>
-                                            <span class="text-muted fs-7"><?= htmlspecialchars($user->desa ?? '-') . ', ' . htmlspecialchars($user->kecamatan ?? '-') ?></span>
-                                        </div>
-                                    </div>
-                                    <div class="text-end">
-                                        <span class="badge bg-light-success text-success fs-7 login-time" data-time="<?= $user->last_login ?>">
+                                    </td>
+                                    <td>
+                                        <?php if ($user->level_id == 7): ?>
+                                        <span class="badge bg-light-success text-success"><?= $level_names[$user->level_id] ?? '-' ?></span>
+                                        <?php else: ?>
+                                        <span class="badge bg-light-primary text-primary"><?= $level_names[$user->level_id] ?? '-' ?></span>
+                                        <?php endif; ?>
+                                    </td>
+                                    <td><?= htmlspecialchars($user->desa ?? '-') ?></td>
+                                    <td><?= htmlspecialchars($user->kecamatan ?? '-') ?></td>
+                                    <td data-order="<?= htmlspecialchars($user->last_login ?: '0000-00-00 00:00:00') ?>">
+                                        <span class="badge bg-light fw-bold text-gray-800 login-time" data-time="<?= $user->last_login ?>">
                                             <i class="fa fa-clock-o me-1"></i><?= $user->last_login ? date('d M Y H:i', strtotime($user->last_login)) : '-' ?>
                                         </span>
-                                    </div>
-                                </div>
-                                <?php endforeach; ?>
-                            </div>
-                            <?php endif; ?>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Kecamatan & Desa Last Login -->
-                <div class="col-lg-6">
-                    <div class="card login-activity-card">
-                        <div class="card-header" style="background: linear-gradient(135deg, #10b981 0%, #059669 100%);">
-                            <h3 class="card-title text-white mb-0">
-                                <i class="fa fa-users me-2"></i>Last Login &mdash; User Kec &amp; Desa
-                            </h3>
-                            <p class="text-white opacity-75 mb-0 mt-1 fs-7">Level Kecamatan, Desa</p>
-                        </div>
-                        <div class="card-body p-0">
-                            <?php if (empty($last_login_kec_desa)): ?>
-                            <div class="p-5 text-center text-muted">
-                                <i class="fa fa-inbox fa-2x mb-3 d-block"></i>
-                                Belum ada data login kecamatan/desa.
-                            </div>
-                            <?php else: ?>
-                            <div class="list-group list-group-flush">
-                                <?php foreach ($last_login_kec_desa as $user1): ?>
-                                <div class="login-item d-flex align-items-center justify-content-between">
-                                    <div class="d-flex align-items-center">
-                                        <div class="avatar-circle me-3" style="background:rgba(16,185,129,.1);color:#10b981;">
-                                            <?= strtoupper(substr($user1->first_name, 0, 1)) ?>
-                                        </div>
-                                        <div>
-                                            <span class="fw-bold text-gray-800 fs-6 d-block"><?= htmlspecialchars($user1->first_name . ' ' . $user1->last_name) ?></span>
-                                            <span class="text-muted fs-7"><?= htmlspecialchars($user1->desa ?? '-') . ', ' . htmlspecialchars($user1->kecamatan ?? '-') ?></span>
-                                        </div>
-                                    </div>
-                                    <div class="text-end">
-                                        <span class="badge bg-light-primary text-primary fs-7 login-time" data-time="<?= $user1->last_login ?>">
-                                            <i class="fa fa-clock-o me-1"></i><?= $user1->last_login ? date('d M Y H:i', strtotime($user1->last_login)) : '-' ?>
-                                        </span>
-                                    </div>
-                                </div>
-                                <?php endforeach; ?>
-                            </div>
-                            <?php endif; ?>
-                        </div>
+                                    </td>
+                                </tr>
+                                <?php endforeach; endif; ?>
+                            </tbody>
+                        </table>
                     </div>
                 </div>
             </div>
-            <!--end::Row-->
+            <!--end::Card-->
 
         </div>
     </div>
@@ -129,12 +112,38 @@
 
 <script>
 document.addEventListener('DOMContentLoaded', function() {
+    // Relative time display
     if (typeof moment !== 'undefined') {
         document.querySelectorAll('.login-time').forEach(function(el) {
             var t = el.getAttribute('data-time');
             if (t) {
                 el.innerHTML = '<i class="fa fa-clock-o me-1"></i>' + moment(t).fromNow();
             }
+        });
+    }
+
+    // Initialize DataTables with search
+    if (typeof $ !== 'undefined' && $.fn.DataTable) {
+        var table = $('#kt_table_last_login').DataTable({
+            pageLength: 25,
+            order: [[4, 'desc']],
+            language: {
+                search: 'Cari:',
+                info: 'Menampilkan _START_ sampai _END_ dari _TOTAL_ user',
+                infoEmpty: 'Tidak ada data',
+                infoFiltered: '(difilter dari _MAX_ total user)',
+                zeroRecords: 'Tidak ada data yang cocok',
+                lengthMenu: 'Tampilkan _MENU_ data',
+                paginate: {
+                    previous: 'Sebelumnya',
+                    next: 'Berikutnya'
+                }
+            }
+        });
+
+        // Custom search input
+        $('#cari_last_login').on('keyup', function() {
+            table.search(this.value).draw();
         });
     }
 });

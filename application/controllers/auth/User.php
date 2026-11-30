@@ -200,8 +200,7 @@ class User extends Admin_Controller
             'url_page' => '<li class="breadcrumb-item text-dark">Last Login</li>',
         ));
 
-        $this->data['last_login_operator'] = $this->user_model->last_login_users();
-        $this->data['last_login_kec_desa'] = $this->user_model->last_login_users_kec();
+        $this->data['last_login'] = $this->user_model->last_login_users_all();
 
         $this->template
             ->set_css(assets_url('admin_assets/assets/plugins/custom/datatables/datatables.bundle'))

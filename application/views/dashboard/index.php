@@ -4,6 +4,11 @@ $penduduk = $jumlah_penduduk ?: (object)['penduduk' => 0, 'laki' => 0, 'perempua
 $user_name = $this->session->userdata('full_name');
 $user_level = $this->session->userdata('role_name');
 
+// Filter tahun
+$fyear  = (isset($filter_year) && $filter_year !== null) ? (string) $filter_year : 'all';
+$fyears = (isset($filter_years) && is_array($filter_years)) ? $filter_years : array();
+$fyear_label = ($fyear === 'all') ? 'Semua Tahun' : $fyear;
+
 // Safe accessor for stat objects (get_*()->row() can return null)
 $s = function ($obj, $prop) {
     return ($obj && isset($obj->$prop)) ? $obj->$prop : 0;
@@ -116,6 +121,123 @@ $s = function ($obj, $prop) {
     position: relative;
     height: 280px;
 }
+/* === Peta Kependudukan: samakan dengan palette ungu Last Login === */
+.dash-popup-card {
+    border-radius: 1.25rem;
+    border: 1px solid #f1f5f9;
+    box-shadow: 0 4px 24px rgba(0,0,0,0.04);
+    overflow: hidden;
+}
+.dash-popup-card > .card-header {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    border: none;
+    padding: 1.5rem 2rem;
+}
+.dash-popup-card .card-header .card-title {
+    color: #fff;
+}
+.dash-popup-card .tab-table {
+    font-size: .9rem;
+    padding: .35rem 1.1rem;
+    border-radius: .65rem;
+    background: rgba(255,255,255,.2);
+    color: #fff;
+    font-weight: 600;
+    transition: all .2s ease;
+}
+.dash-popup-card .tab-table.active,
+.dash-popup-card .tab-table:hover {
+    background: #fff;
+    color: #667eea;
+}
+.dash-popup-card table.dataTable thead th {
+    text-transform: uppercase;
+    font-size: .75rem;
+    letter-spacing: .5px;
+    color: #667eea;
+    border-bottom: 2px solid rgba(102,126,234,.25) !important;
+    padding: .9rem .75rem;
+}
+.dash-popup-card table.dataTable tbody td {
+    padding: .85rem .75rem;
+    border-bottom: 1px solid #f1f5f9;
+}
+.dash-popup-card .dataTables_wrapper .dataTables_filter input,
+.dash-popup-card .dataTables_wrapper .dataTables_length select {
+    border: 1px solid #e2e8f0;
+    border-radius: .65rem;
+    padding: .5rem .9rem;
+    background: #fff;
+    transition: border-color .2s ease, box-shadow .2s ease;
+}
+.dash-popup-card .dataTables_wrapper .dataTables_filter input:focus,
+.dash-popup-card .dataTables_wrapper .dataTables_length select:focus {
+    outline: none;
+    border-color: #667eea;
+    box-shadow: 0 0 0 3px rgba(102,126,234,.15);
+}
+.dash-popup-card .dataTables_wrapper .dataTables_filter input {
+    margin-left: .5rem;
+}
+.dash-popup-card .dataTables_wrapper .dataTables_info {
+    color: #64748b;
+    font-size: .85rem;
+}
+.dash-popup-card .dataTables_wrapper .dataTables_paginate .paginate_button {
+    border-radius: .55rem !important;
+    border: 1px solid #e2e8f0 !important;
+    background: #fff !important;
+    color: #475569 !important;
+    margin: 0 2px;
+    padding: .35rem .85rem !important;
+    transition: all .2s ease;
+}
+.dash-popup-card .dataTables_wrapper .dataTables_paginate .paginate_button:hover {
+    border-color: #667eea !important;
+    color: #667eea !important;
+    background: rgba(102,126,234,.06) !important;
+}
+.dash-popup-card .dataTables_wrapper .dataTables_paginate .paginate_button.current {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%) !important;
+    border-color: transparent !important;
+    color: #fff !important;
+    box-shadow: 0 4px 12px rgba(102,126,234,.35);
+}
+.dash-popup-card .dataTables_wrapper .dataTables_paginate .paginate_button.disabled {
+    opacity: .45;
+}
+/* === Year filter (di dalam hero) === */
+.dash-year-filter {
+    display: inline-flex;
+    align-items: center;
+    gap: .6rem;
+    background: rgba(255,255,255,.15);
+    border: 1px solid rgba(255,255,255,.25);
+    border-radius: 999px;
+    padding: .35rem .5rem .35rem 1.1rem;
+    color: #fff;
+}
+.dash-year-filter label {
+    margin: 0;
+    font-weight: 600;
+    font-size: .85rem;
+    white-space: nowrap;
+    color: #fff;
+}
+.dash-year-filter select {
+    border: none;
+    border-radius: 999px;
+    padding: .4rem 2rem .4rem .9rem;
+    font-weight: 700;
+    background: #fff;
+    color: #667eea;
+    cursor: pointer;
+    box-shadow: 0 2px 8px rgba(0,0,0,.12);
+}
+.dash-year-filter select:focus {
+    outline: none;
+    box-shadow: 0 0 0 3px rgba(255,255,255,.4);
+}
 </style>
 <!--end::Custom Dashboard Styles-->
 
@@ -130,9 +252,18 @@ $s = function ($obj, $prop) {
                         <h2 class="fw-bold mb-1 fs-2x text-white">Selamat Datang, <?= htmlspecialchars($user_name) ?></h2>
                         <p class="mb-0 opacity-75 fs-6">Sistem Informasi Manajemen PKK &mdash; <?= htmlspecialchars($user_level) ?></p>
                     </div>
-                    <div class="mt-4 mt-lg-0 text-lg-end">
+                    <div class="mt-4 mt-lg-0 d-flex flex-column flex-lg-row align-items-lg-center gap-3 text-lg-end">
+                        <form method="get" action="<?= site_url('dashboard/home') ?>" id="dashYearFilter" class="dash-year-filter m-0">
+                            <label for="dashYear"><i class="fa fa-calendar me-1"></i>Tahun Data</label>
+                            <select name="year" id="dashYear" class="form-select form-select-sm w-auto" onchange="this.form.submit();">
+                                <option value="all" <?= ($fyear === 'all') ? 'selected' : '' ?>>Semua Tahun</option>
+                                <?php foreach ($fyears as $y): ?>
+                                    <option value="<?= (int) $y ?>" <?= ($fyear === (string) $y) ? 'selected' : '' ?>><?= (int) $y ?></option>
+                                <?php endforeach; ?>
+                            </select>
+                        </form>
                         <span class="badge bg-white bg-opacity-25 text-white fs-7 px-4 py-2 rounded-pill">
-                            <i class="fa fa-calendar me-2"></i><?= date('d F Y') ?>
+                            <i class="fa fa-database me-2"></i><?= htmlspecialchars($fyear_label) ?>
                         </span>
                     </div>
                 </div>
@@ -452,8 +583,8 @@ $s = function ($obj, $prop) {
                                 <i class="fa fa-heartbeat"></i>
                             </div>
                             <div>
-                                <span class="fw-bold text-gray-800 d-block fs-7">Posyandu</span>
-                                <small class="text-muted">SIP</small>
+                                <span class="fw-bold text-gray-800 d-block fs-7">Laporan</span>
+                                <small class="text-muted">Data Kegiatan</small>
                             </div>
                         </div>
                     </a>
@@ -518,18 +649,19 @@ $s = function ($obj, $prop) {
             <!--begin::Population Table-->
             <div class="row g-4 mb-6">
                 <div class="col-12">
-                    <div class="card border-0" style="border-radius:1.25rem;box-shadow:0 4px 24px rgba(0,0,0,0.04);">
-                        <div class="card-header border-0 pt-5">
+                    <div class="card dash-popup-card border-0">
+                        <div class="card-header border-0 pt-5 pb-5">
                             <h3 class="card-title align-items-start flex-column">
-                                <span class="fw-bolder text-dark fs-4"><i class="fa fa-bar-chart me-2 text-primary"></i>Peta Kependudukan</span>
+                                <span class="fw-bolder fs-4 text-white"><i class="fa fa-bar-chart me-2"></i>Peta Kependudukan</span>
+                                <span class="text-white opacity-75 fs-7 mt-1">Rekap jumlah penduduk per kecamatan dan desa &mdash; <?= htmlspecialchars($fyear_label) ?></span>
                             </h3>
                             <div class="card-toolbar">
                                 <ul class="nav nav-pills nav-pills-sm nav-light">
                                     <li class="nav-item">
-                                        <a class="nav-link btn btn-active-light btn-color-muted py-2 px-4 active fw-bolder me-2" data-bs-toggle="tab" href="#kt_tab_pane_1_2">Kecamatan</a>
+                                        <a class="nav-link btn tab-table active me-2" data-bs-toggle="tab" href="#kt_tab_pane_1_2">Kecamatan</a>
                                     </li>
                                     <li class="nav-item">
-                                        <a class="nav-link btn btn-active-light btn-color-muted py-2 px-4 fw-bolder me-2" data-bs-toggle="tab" href="#kt_tab_pane_1_1">Desa</a>
+                                        <a class="nav-link btn tab-table" data-bs-toggle="tab" href="#kt_tab_pane_1_1">Desa</a>
                                     </li>
                                 </ul>
                             </div>

@@ -20,10 +20,6 @@ $config['navigation'] = array(
         'title' => 'Data PKK',
         'icon' => 'icon-folder',
         'children' => array(
-            'profil' => array(
-                'uri' => 'desa/profil',
-                'title' => 'Profil PKK'
-            ),
             'aparatur' => array(
                 'uri' => 'desa/aparatur',
                 'title' => 'Struktur Organisasi PKK'
@@ -187,9 +183,13 @@ $config['navigation'] = array(
         	
 	),
     'sip' => array(
-        'title' => 'SIP (Posyandu)',
+        'title' => 'Laporan Data Kegiatan',
         'icon' => 'fa fa-heartbeat',
         'children' => array(
+            'profil' => array(
+                'uri' => 'desa/profil',
+                'title' => 'Data Umum PKK'
+            ),
             'sip6' => array(
                 'uri' => 'sip/sip6',
                 'title' => 'Catatan Ibu Hamil & Bayi'

@@ -545,6 +545,18 @@ class User_model extends MY_Model
         $data = $this->db->get()->result();
         return $data;
     }
+    public function last_login_users_all()
+    {
+        $this->db->select($this->table . '.*, '. $this->kecamatan . '.Kd_Kec as kec_id ,'. $this->desa . '.Kd_Desa as desa_id, '
+                            . $this->kecamatan . '.Nama_Kecamatan AS kecamatan,'. $this->desa . '.Nama_Desa AS desa');
+        $this->db->from($this->table);
+        $this->db->join($this->kecamatan, $this->kecamatan . '.Kd_Kec = ' . $this->table . '.kec_id', 'left');
+        $this->db->join($this->desa, $this->desa . '.Kd_Desa = ' . $this->table . '.desa_id', 'left');
+        $this->db->where_in($this->table.'.level_id', array(3, 4, 7));
+        $this->db->order_by('last_login', 'desc');
+        $data = $this->db->get()->result();
+        return $data;
+    }
     public function generate_user($data){
         
         $data['username'] = str_replace(" ", "", $data['username']);

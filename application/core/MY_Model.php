@@ -346,6 +346,25 @@ class MY_Model extends CI_Model
         return $this->db->count_all_results();
     }
 
+    /**
+     * Count visible rows filtered by an assoc array of column => value.
+     * Used for region-scoped dashboard counts.
+     *
+     * @param array $where
+     * @return int
+     */
+    public function count_filtered($where = array())
+    {
+        $this->db->from($this->table);
+        $this->db->where('visible', 1);
+        foreach ($where as $col => $val) {
+            if ($val !== '' && $val !== null) {
+                $this->db->where($col, $val);
+            }
+        }
+        return $this->db->count_all_results();
+    }
+
     public function get_dropdown_array($display_field, $id_field = '')
     {
         if (empty($id_field)) {

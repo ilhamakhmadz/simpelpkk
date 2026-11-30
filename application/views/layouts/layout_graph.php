@@ -52,6 +52,47 @@
         var id = '<?php echo (isset($id)) ? $id : '' ?>';
     </script>
 
+    <!-- Header (topbar) dibuat seperti mockup: band abu-abu terang + lockup logo kiri -->
+    <style>
+        .page-topbar.gradient-blue1 {
+            background: linear-gradient(90deg, #eef1f5 0%, #dde2e9 100%) !important;
+            box-shadow: 0 1px 6px rgba(0, 0, 0, .08) !important;
+        }
+        .page-topbar .logo-area {
+            background: none !important;
+            display: flex;
+            align-items: center;
+            padding-left: 22px;
+        }
+        .brand-lockup {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .brand-lockup .brand-icon {
+            height: 40px;
+            width: auto;
+            display: block;
+        }
+        .brand-lockup .brand-title {
+            font-weight: 800;
+            font-size: 20px;
+            line-height: 1;
+            letter-spacing: .5px;
+            white-space: nowrap;
+        }
+        .brand-lockup .brand-simpel { color: #1e3a8a; }
+        .brand-lockup .brand-pkk { color: #0d9488; }
+        .brand-lockup .brand-sub {
+            color: #2563eb;
+            font-weight: 700;
+            font-size: 12px;
+            letter-spacing: 1.5px;
+            margin-top: 4px;
+            white-space: nowrap;
+        }
+    </style>
+
 
 </head>
 
@@ -59,7 +100,13 @@
     <!-- START TOPBAR -->
     <div class='page-topbar gradient-blue1'>
         <div class='logo-area crypto'>
-
+            <div class="brand-lockup">
+                <img src="<?= base_url() ?>assets/tampilanbaru/assets/images/logo.png" alt="Logo" class="brand-icon">
+                <div>
+                    <div class="brand-title"><span class="brand-simpel">SIMPEL</span> <span class="brand-pkk">PKK</span></div>
+                    <div class="brand-sub">KAB. BANDUNG</div>
+                </div>
+            </div>
         </div>
         <div class='quick-area'>
             <div class='pull-left'>

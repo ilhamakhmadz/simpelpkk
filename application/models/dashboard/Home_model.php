@@ -12,105 +12,131 @@ class Home_model extends MY_Model
         parent::__construct();
     }
 
-    private function _get_select()
+    private function _is_year($year)
     {
-        $select = $this->table . ".id,";
-        $select .= $this->table . ".kode_kecamatan, ";
-        $select .= $this->table . ".kode_desa, ";
-        return $select;
+        return !($year === 'all' || $year === null || $year === '');
     }
 
-    public function get_jml_kec()
+    /** Terapkan batasan wilayah (scope) pada query builder. */
+    private function _apply_scope($scope, $cols = null)
     {
-        $this->db->select('COUNT(level) as jml_kec');
+        if (empty($scope) || !is_array($scope)) {
+            return;
+        }
+        $cols = $cols ?: array('kode_kecamatan', 'kode_desa', 'dusun', 'rw', 'rt');
+        foreach ($cols as $c) {
+            if (isset($scope[$c]) && $scope[$c] !== '' && $scope[$c] !== null) {
+                $this->db->where($this->table . '.' . $c, $scope[$c]);
+            }
+        }
+    }
+
+    private function _region_key($scope)
+    {
+        foreach (array('rt', 'rw', 'dusun', 'kode_desa', 'kode_kecamatan') as $c) {
+            if (isset($scope[$c]) && $scope[$c] !== '' && $scope[$c] !== null) {
+                return $c;
+            }
+        }
+        return 'kode_kecamatan';
+    }
+
+    /**
+     * Filter tahun untuk agregat SUM.
+     * Tahun numerik -> date_year = tsb.
+     * 'all'         -> baris tahun terbaru per wilayah (hindari dobel tahun).
+     */
+    private function _apply_year($year, $region_col = 'kode_kecamatan', $level = 'kecamatan')
+    {
+        if ($this->_is_year($year)) {
+            $this->db->where($this->table . '.date_year', (int) $year);
+        } else {
+            $lvl = ($level === null) ? '' : (' AND p2.level=' . $this->db->escape($level));
+            $sub = "SELECT MAX(p2.date_year) FROM " . $this->table . " p2 WHERE p2.visible=1"
+                 . $lvl . " AND p2." . $region_col . " = " . $this->table . "." . $region_col;
+            $this->db->where($this->table . ".date_year = ($sub)", null, false);
+        }
+    }
+
+    // Jumlah kecamatan (admin: semua; kecamatan user: 1; desa user: kecamatan induk = 1).
+    public function get_jml_kec($year = 'all', $scope = array())
+    {
+        $this->db->select('COUNT(DISTINCT ' . $this->table . '.kode_kecamatan) as jml_kec');
         $this->db->from($this->table);
         $this->db->where($this->table . '.visible', 1);
         $this->db->where($this->table . '.level', 'kecamatan');
-        $this->db->where($this->table . '.date_year', date('Y'));
+        $this->_apply_scope($scope, array('kode_kecamatan'));
+        if ($this->_is_year($year)) {
+            $this->db->where($this->table . '.date_year', (int) $year);
+        }
         return $this->db->get()->row();
     }
 
-    public function get_jml_desa()
+    // Jumlah desa dalam wilayah user.
+    public function get_jml_desa($year = 'all', $scope = array())
     {
-        $this->db->select('COUNT(level) as jml_desa');
+        $this->db->select('COUNT(DISTINCT ' . $this->table . '.kode_desa) as jml_desa');
         $this->db->from($this->table);
         $this->db->where($this->table . '.visible', 1);
         $this->db->where($this->table . '.level', 'desa');
-        $this->db->where($this->table . '.date_year', date('Y'));
+        $this->_apply_scope($scope, array('kode_kecamatan', 'kode_desa'));
+        if ($this->_is_year($year)) {
+            $this->db->where($this->table . '.date_year', (int) $year);
+        }
         return $this->db->get()->row();
     }
 
-    public function get_jml_rw()
+    /** Helper kartu berbasis SUM pada baris level user (admin: kecamatan). */
+    private function _sum($expr, $alias, $year, $scope = array())
     {
-        $this->db->select('SUM(jml_kelompok_pkk_rw) as jml_rw');
+        $agg = !empty($scope['level']) ? $scope['level'] : 'kecamatan';
+        $this->db->select($expr . ' as ' . $alias);
         $this->db->from($this->table);
         $this->db->where($this->table . '.visible', 1);
-        $this->db->where($this->table . '.level', 'kecamatan');
-        $this->db->where($this->table . '.date_year', date('Y'));
+        $this->db->where($this->table . '.level', $agg);
+        $this->_apply_scope($scope);
+        $this->_apply_year($year, $this->_region_key($scope), $agg);
         return $this->db->get()->row();
     }
 
-    public function get_jml_rt()
+    public function get_jml_rw($year = 'all', $scope = array())
     {
-        $this->db->select('SUM(jml_kelompok_pkk_rt) as jml_rt');
-        $this->db->from($this->table);
-        $this->db->where($this->table . '.visible', 1);
-        $this->db->where($this->table . '.level', 'kecamatan');
-        $this->db->where($this->table . '.date_year', date('Y'));
-        return $this->db->get()->row();
+        return $this->_sum('SUM(jml_kelompok_pkk_rw)', 'jml_rw', $year, $scope);
     }
 
-    public function get_jml_dasawisma()
+    public function get_jml_rt($year = 'all', $scope = array())
     {
-        $this->db->select('SUM(jml_kelompok_dasawisma) as jml_dasawisma');
-        $this->db->from($this->table);
-        $this->db->where($this->table . '.visible', 1);
-        $this->db->where($this->table . '.level', 'kecamatan');
-        $this->db->where($this->table . '.date_year', date('Y'));
-        return $this->db->get()->row();
+        return $this->_sum('SUM(jml_kelompok_pkk_rt)', 'jml_rt', $year, $scope);
     }
 
-    public function get_jml_krt()
+    public function get_jml_dasawisma($year = 'all', $scope = array())
     {
-        $this->db->select('SUM(jml_krt) as jml_krt');
-        $this->db->from($this->table);
-        $this->db->where($this->table . '.visible', 1);
-        $this->db->where($this->table . '.level', 'kecamatan');
-        $this->db->where($this->table . '.date_year', date('Y'));
-        return $this->db->get()->row();
+        return $this->_sum('SUM(jml_kelompok_dasawisma)', 'jml_dasawisma', $year, $scope);
     }
 
-    public function get_jml_kk()
+    public function get_jml_krt($year = 'all', $scope = array())
     {
-        $this->db->select('SUM(jml_kk) as jml_kk');
-        $this->db->from($this->table);
-        $this->db->where($this->table . '.visible', 1);
-        $this->db->where($this->table . '.level', 'kecamatan');
-        $this->db->where($this->table . '.date_year', date('Y'));
-        return $this->db->get()->row();
+        return $this->_sum('SUM(jml_krt)', 'jml_krt', $year, $scope);
     }
 
-    public function get_jml_penduduk()
+    public function get_jml_kk($year = 'all', $scope = array())
     {
-        $this->db->select('SUM(jml_penduduk) as jml_penduduk');
-        $this->db->from($this->table);
-        $this->db->where($this->table . '.visible', 1);
-        $this->db->where($this->table . '.level', 'kecamatan');
-        $this->db->where($this->table . '.date_year', date('Y'));
-        return $this->db->get()->row();
+        return $this->_sum('SUM(jml_kk)', 'jml_kk', $year, $scope);
     }
 
-    public function get_jml_kader()
+    public function get_jml_penduduk($year = 'all', $scope = array())
     {
-        $this->db->select('SUM(jml_anggota_tp_pkk_laki) + SUM(jml_anggota_tp_pkk_perempuan) + 
-        SUM(jml_kader_umum_laki) + SUM(jml_kader_umum_perempuan) + 
-        SUM(jml_kader_khusus_laki) + SUM(jml_kader_khusus_perempuan)  as jml_kader');
-        $this->db->from($this->table);
-        $this->db->where($this->table . '.visible', 1);
-        $this->db->where($this->table . '.level', 'kecamatan');
-        $this->db->where($this->table . '.date_year', date('Y'));
-        return $this->db->get()->row();
+        return $this->_sum('SUM(jml_penduduk)', 'jml_penduduk', $year, $scope);
     }
+
+    public function get_jml_kader($year = 'all', $scope = array())
+    {
+        $expr = 'SUM(jml_anggota_tp_pkk_laki) + SUM(jml_anggota_tp_pkk_perempuan) + '
+              . 'SUM(jml_kader_umum_laki) + SUM(jml_kader_umum_perempuan) + '
+              . 'SUM(jml_kader_khusus_laki) + SUM(jml_kader_khusus_perempuan)';
+        return $this->_sum($expr, 'jml_kader', $year, $scope);
+    }
+
     public function get_all_dokumen()
     {
         $this->db->select('*');
