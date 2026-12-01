@@ -241,11 +241,11 @@ class Sip extends Admin_Controller
     /**
      * Susun unit cetak mengikuti format resmi yang berlaku pada tiap jenjang:
      *
-     * - Semua Kecamatan (kabupaten/super admin) : format REKAP TINGKAT KECAMATAN
-     *   (baris = desa), satu halaman per kecamatan.
-     * - Semua Desa (tingkat kecamatan)          : format DESA/KELURAHAN
+     * - Semua Kecamatan (kabupaten/super admin/pengelola website) : satu tabel
+     *   rekapitulasi berbaris kecamatan se-kabupaten, tanpa pemisahan halaman.
+     * - Semua Desa dengan kecamatan terpilih : format DESA/KELURAHAN
      *   (baris = dusun), satu halaman per desa.
-     * - Satu desa terpilih                       : format DESA/KELURAHAN satu halaman.
+     * - Satu desa terpilih : format DESA/KELURAHAN satu halaman.
      *
      * Sumber baris tetap sama dengan yang ditampilkan di layar, jadi angka
      * tampilan dan hasil cetak tidak berbeda.
@@ -260,24 +260,17 @@ class Sip extends Admin_Controller
         $units = array();
 
         if (!empty($data['all_kec']) && !empty($data['all_desa'])) {
-            foreach ($this->sip_model->unit_cetak_kecamatan($rows, $jenis) as $u) {
-                $units[] = array(
-                    'nama_kecamatan' => !empty($u['nama_kecamatan']) ? strtoupper($u['nama_kecamatan']) : 'KECAMATAN TIDAK DIKENAL',
-                    'nama_bulan'     => $data['label_bulan'],
-                    'tahun'          => $data['label_tahun'],
-                    'rows'           => $u['rows']
-                );
-            }
-            if (!$units) {
-                $units[] = array(
-                    'nama_kecamatan' => 'SEMUA KECAMATAN',
-                    'nama_bulan'     => $data['label_bulan'],
-                    'tahun'          => $data['label_tahun'],
-                    'rows'           => array()
-                );
-            }
+            $kecamatan = $this->sip_model->rekap_per_kecamatan($rows, $jenis);
+            $units[] = array(
+                'nama_kecamatan'   => '',
+                'jumlah_kecamatan' => count($kecamatan),
+                'nama_bulan'       => $data['label_bulan'],
+                'tahun'            => $data['label_tahun'],
+                'label_periode'    => $data['label_periode'],
+                'rows'             => $kecamatan
+            );
 
-            $data['cetak_format'] = 'kecamatan';
+            $data['cetak_format'] = 'kabupaten';
             $data['cetak_units'] = $units;
             return;
         }
@@ -315,8 +308,10 @@ class Sip extends Admin_Controller
     }
 
     /**
-     * Resolve scope untuk halaman rekapitulasi tingkat kecamatan.
-     * User kabupaten bebas pilih kecamatan, user kecamatan terkunci pada kecamatannya.
+     * Resolve scope untuk halaman rekapitulasi.
+     * User kabupaten bebas pilih kecamatan atau memakai "Semua Kecamatan"
+     * (baris laporan menjadi per kecamatan), user kecamatan terkunci pada
+     * kecamatannya sendiri.
      *
      * @param bool $with_bulan
      * @return array
@@ -333,13 +328,19 @@ class Sip extends Admin_Controller
             'kecamatan_list' => $this->sip_model->get_all_kecamatan(),
             'can_pick_kec'   => ($level <= 2),
             'selected_kec'   => '',
+            'all_kec'        => FALSE,
+            'all_bulan'      => FALSE,
             'info_kec'       => null,
         );
 
         if ($with_bulan) {
-            $bulan = $this->input->get_post('bulan');
-            if (!empty($bulan)) {
-                $scope['selected_bulan'] = intval($bulan);
+            $bulan = trim((string) $this->input->get_post('bulan'));
+            if ($bulan === '0') {
+                // nilai '0' berarti gabungan semua bulan pada tahun terpilih
+                $scope['all_bulan'] = TRUE;
+                $scope['selected_bulan'] = 0;
+            } elseif ($bulan !== '' && (int) $bulan >= 1 && (int) $bulan <= 12) {
+                $scope['selected_bulan'] = (int) $bulan;
             }
         }
         $tahun = $this->input->get_post('tahun');
@@ -353,7 +354,13 @@ class Sip extends Admin_Controller
             foreach ($scope['kecamatan_list'] as $row) {
                 $valid[] = $row->Kd_Kec;
             }
-            $scope['selected_kec'] = (in_array($kec, $valid, TRUE) && $kec !== '') ? $kec : (isset($valid[0]) ? $valid[0] : '');
+            if ($kec === '0') {
+                $scope['all_kec'] = TRUE;
+            } elseif ($kec !== '' && in_array($kec, $valid, TRUE)) {
+                $scope['selected_kec'] = $kec;
+            } else {
+                $scope['selected_kec'] = isset($valid[0]) ? $valid[0] : '';
+            }
         } else {
             $scope['selected_kec'] = $session_kec;
         }
@@ -379,8 +386,12 @@ class Sip extends Admin_Controller
         $scope = $this->resolve_scope(TRUE);
         $data = $scope;
 
-        $data['catatan_ibu_bayi'] = $this->ambil_data_catatan($data, 'ibu_bayi');
-        $this->siapkan_cetak($data, $data['catatan_ibu_bayi'], 'ibu_bayi');
+        $rows = $this->ambil_data_catatan($data, 'ibu_bayi');
+        $this->siapkan_cetak($data, $rows, 'ibu_bayi');
+        // Jenjang kabupaten: daftar di layar langsung rekap per kecamatan
+        $data['catatan_ibu_bayi'] = ($data['cetak_format'] === 'kabupaten')
+            ? $data['cetak_units'][0]['rows']
+            : $rows;
         $data['master_counts'] = (object) ['jml_rw' => 0, 'jml_rt' => 0, 'jml_dasawisma' => 0];
         if (!empty($data['selected_desa'])) {
             $data['master_counts'] = $this->sip_model->get_master_wilayah_counts($data['selected_desa'], $data['selected_dusun_id']);
@@ -499,13 +510,13 @@ class Sip extends Admin_Controller
         $data['tahun'] = $data['label_tahun'];
         $this->siapkan_cetak($data, $data['catatan_ibu_bayi'], 'ibu_bayi');
 
-        // "Semua Kecamatan" memakai format rekap tingkat kecamatan
-        $view = ($data['cetak_format'] === 'kecamatan')
-            ? 'sip/pdf_rekap_ibu_bayi_kecamatan'
-            : 'sip/pdf_sip6';
+        // "Semua Kecamatan" memakai satu tabel rekapitulasi tingkat kabupaten
+        $rekap_kab = ($data['cetak_format'] === 'kabupaten');
+        $data['jenjang_rekap'] = $rekap_kab ? 'kabupaten' : '';
+        $view = $rekap_kab ? 'sip/pdf_rekap_ibu_bayi_kecamatan' : 'sip/pdf_sip6';
         $html = $this->load->view($view, $data, TRUE);
-        $nama_file = ($data['cetak_format'] === 'kecamatan')
-            ? 'Rekap_Ibu_Hamil_Bayi_Kecamatan_'
+        $nama_file = $rekap_kab
+            ? 'Rekap_Ibu_Hamil_Bayi_Kabupaten_'
             : 'Catatan_Ibu_Hamil_Bayi_';
         $filename = $nama_file . $data['nama_wilayah_file']
             . '_' . str_replace(' ', '_', $data['label_periode']);
@@ -538,12 +549,12 @@ class Sip extends Admin_Controller
         $data['tahun'] = $data['label_tahun'];
         $this->siapkan_cetak($data, $data['catatan_ibu_bayi'], 'ibu_bayi');
 
-        // "Semua Kecamatan" memakai format rekap tingkat kecamatan
-        $view = ($data['cetak_format'] === 'kecamatan')
-            ? 'sip/excel_rekap_ibu_bayi_kecamatan'
-            : 'sip/excel_sip6';
-        $nama_file = ($data['cetak_format'] === 'kecamatan')
-            ? 'Rekap_Ibu_Hamil_Bayi_Kecamatan_'
+        // "Semua Kecamatan" memakai satu tabel rekapitulasi tingkat kabupaten
+        $rekap_kab = ($data['cetak_format'] === 'kabupaten');
+        $data['jenjang_rekap'] = $rekap_kab ? 'kabupaten' : '';
+        $view = $rekap_kab ? 'sip/excel_rekap_ibu_bayi_kecamatan' : 'sip/excel_sip6';
+        $nama_file = $rekap_kab
+            ? 'Rekap_Ibu_Hamil_Bayi_Kabupaten_'
             : 'Catatan_Ibu_Hamil_Bayi_';
         $filename = $nama_file . $data['nama_wilayah_file']
             . '_' . str_replace(' ', '_', $data['label_periode']) . '.xls';
@@ -570,8 +581,12 @@ class Sip extends Admin_Controller
         $data = $scope;
 
         // Ambil data catatan warga sesuai scope wilayah & tahun terpilih
-        $data['catatan_warga'] = $this->ambil_data_catatan($data, 'warga');
-        $this->siapkan_cetak($data, $data['catatan_warga'], 'warga');
+        $rows = $this->ambil_data_catatan($data, 'warga');
+        $this->siapkan_cetak($data, $rows, 'warga');
+        // Jenjang kabupaten: daftar di layar langsung rekap per kecamatan
+        $data['catatan_warga'] = ($data['cetak_format'] === 'kabupaten')
+            ? $data['cetak_units'][0]['rows']
+            : $rows;
         $data['master_counts'] = (object) ['jml_rw' => 0, 'jml_rt' => 0, 'jml_dasawisma' => 0];
         if (!empty($data['selected_desa'])) {
             $data['master_counts'] = $this->sip_model->get_master_wilayah_counts($data['selected_desa'], $data['selected_dusun_id']);
@@ -715,15 +730,15 @@ class Sip extends Admin_Controller
         $this->siapkan_cetak($data, $data['catatan_warga'], 'warga');
 
         // Render dynamic HTML for mPDF
-        // "Semua Kecamatan" memakai format rekap tingkat kecamatan
-        $view = ($data['cetak_format'] === 'kecamatan')
-            ? 'sip/pdf_rekap_kecamatan'
-            : 'sip/pdf_sip7';
+        // "Semua Kecamatan" memakai satu tabel rekapitulasi tingkat kabupaten
+        $rekap_kab = ($data['cetak_format'] === 'kabupaten');
+        $data['jenjang_rekap'] = $rekap_kab ? 'kabupaten' : '';
+        $view = $rekap_kab ? 'sip/pdf_rekap_kecamatan' : 'sip/pdf_sip7';
         $html = $this->load->view($view, $data, TRUE);
 
         // Instantiate mPDF and generate layout
-        $nama_file = ($data['cetak_format'] === 'kecamatan')
-            ? 'Rekap_Kegiatan_Warga_Kecamatan_'
+        $nama_file = $rekap_kab
+            ? 'Rekap_Kegiatan_Warga_Kabupaten_'
             : 'Catatan_Kegiatan_Warga_';
         $filename = $nama_file . $data['nama_wilayah_file']
             . '_' . str_replace(' ', '_', $data['label_periode']);
@@ -755,12 +770,12 @@ class Sip extends Admin_Controller
         $data['tahun'] = $data['label_tahun'];
         $this->siapkan_cetak($data, $data['catatan_warga'], 'warga');
 
-        // "Semua Kecamatan" memakai format rekap tingkat kecamatan
-        $view = ($data['cetak_format'] === 'kecamatan')
-            ? 'sip/excel_rekap_kecamatan'
-            : 'sip/excel_sip7';
-        $nama_file = ($data['cetak_format'] === 'kecamatan')
-            ? 'Rekap_Kegiatan_Warga_Kecamatan_'
+        // "Semua Kecamatan" memakai satu tabel rekapitulasi tingkat kabupaten
+        $rekap_kab = ($data['cetak_format'] === 'kabupaten');
+        $data['jenjang_rekap'] = $rekap_kab ? 'kabupaten' : '';
+        $view = $rekap_kab ? 'sip/excel_rekap_kecamatan' : 'sip/excel_sip7';
+        $nama_file = $rekap_kab
+            ? 'Rekap_Kegiatan_Warga_Kabupaten_'
             : 'Catatan_Kegiatan_Warga_';
         $filename = $nama_file . $data['nama_wilayah_file']
             . '_' . str_replace(' ', '_', $data['label_periode']) . '.xls';
@@ -784,7 +799,10 @@ class Sip extends Admin_Controller
         ));
 
         $data = $this->resolve_rekap_scope(FALSE);
-        $data['rekap_kecamatan'] = $this->sip_model->get_rekap_kecamatan($data['selected_kec'], $data['selected_tahun']);
+        // Tanpa kecamatan terpilih: rekap semua kecamatan se-kabupaten
+        $jenjang = $data['all_kec'] ? 'kecamatan' : 'desa';
+        $data['jenjang_rekap'] = $data['all_kec'] ? 'kabupaten' : '';
+        $data['rekap_kecamatan'] = $this->sip_model->get_rekap_kecamatan($data['selected_kec'], $data['selected_tahun'], $jenjang);
 
         $current_year = intval(date('Y'));
         $data['years'] = range($current_year, $current_year - 5);
@@ -800,25 +818,35 @@ class Sip extends Admin_Controller
      */
     public function rekap_kecamatan_pdf()
     {
-        $kec_id = $this->input->get('kec_id');
+        $kec_id = trim((string) $this->input->get('kec_id'));
         $tahun = $this->input->get('tahun');
 
-        if (empty($kec_id) || empty($tahun)) {
+        if ($kec_id === '' || empty($tahun)) {
             show_error('Parameter laporan tidak lengkap.', 400);
         }
         if ((int) $this->session->userdata('level_id') >= 3) {
             $kec_id = $this->session->userdata('kec_id');
         }
 
-        $data['info_kec'] = $this->db->get_where('master_kecamatan', array('Kd_Kec' => $kec_id))->row();
-        if (!$data['info_kec']) {
-            show_error('Kecamatan tidak ditemukan.', 404);
+        // kec_id '0' : rekap semua kecamatan se-kabupaten, baris laporan = kecamatan
+        $semua_kec = ($kec_id === '0');
+        $data['jenjang_rekap'] = $semua_kec ? 'kabupaten' : '';
+        if ($semua_kec) {
+            $data['info_kec'] = null;
+        } else {
+            $data['info_kec'] = $this->db->get_where('master_kecamatan', array('Kd_Kec' => $kec_id))->row();
+            if (!$data['info_kec']) {
+                show_error('Kecamatan tidak ditemukan.', 404);
+            }
         }
-        $data['rekap_kecamatan'] = $this->sip_model->get_rekap_kecamatan($kec_id, $tahun);
+        $data['rekap_kecamatan'] = $this->sip_model->get_rekap_kecamatan(
+            $semua_kec ? '' : $kec_id, $tahun, $semua_kec ? 'kecamatan' : 'desa'
+        );
         $data['tahun'] = $tahun;
 
         $html = $this->load->view('sip/pdf_rekap_kecamatan', $data, TRUE);
-        $filename = "Rekap_Kecamatan_" . str_replace(' ', '_', $data['info_kec']->Nama_Kecamatan) . "_{$tahun}";
+        $nama_wilayah = $semua_kec ? 'KABUPATEN_BANDUNG' : str_replace(' ', '_', $data['info_kec']->Nama_Kecamatan);
+        $filename = ($semua_kec ? 'Rekap_Per_Kecamatan_' : 'Rekap_Kecamatan_') . $nama_wilayah . "_{$tahun}";
 
         $mpdf = new \Mpdf\Mpdf([
             'mode' => 'utf-8',
@@ -840,24 +868,34 @@ class Sip extends Admin_Controller
      */
     public function rekap_kecamatan_excel()
     {
-        $kec_id = $this->input->get('kec_id');
+        $kec_id = trim((string) $this->input->get('kec_id'));
         $tahun = $this->input->get('tahun');
 
-        if (empty($kec_id) || empty($tahun)) {
+        if ($kec_id === '' || empty($tahun)) {
             show_error('Parameter laporan tidak lengkap.', 400);
         }
         if ((int) $this->session->userdata('level_id') >= 3) {
             $kec_id = $this->session->userdata('kec_id');
         }
 
-        $data['info_kec'] = $this->db->get_where('master_kecamatan', array('Kd_Kec' => $kec_id))->row();
-        if (!$data['info_kec']) {
-            show_error('Kecamatan tidak ditemukan.', 404);
+        // kec_id '0' : rekap semua kecamatan se-kabupaten, baris laporan = kecamatan
+        $semua_kec = ($kec_id === '0');
+        $data['jenjang_rekap'] = $semua_kec ? 'kabupaten' : '';
+        if ($semua_kec) {
+            $data['info_kec'] = null;
+        } else {
+            $data['info_kec'] = $this->db->get_where('master_kecamatan', array('Kd_Kec' => $kec_id))->row();
+            if (!$data['info_kec']) {
+                show_error('Kecamatan tidak ditemukan.', 404);
+            }
         }
-        $data['rekap_kecamatan'] = $this->sip_model->get_rekap_kecamatan($kec_id, $tahun);
+        $data['rekap_kecamatan'] = $this->sip_model->get_rekap_kecamatan(
+            $semua_kec ? '' : $kec_id, $tahun, $semua_kec ? 'kecamatan' : 'desa'
+        );
         $data['tahun'] = $tahun;
 
-        $filename = "Rekap_Kecamatan_" . str_replace(' ', '_', $data['info_kec']->Nama_Kecamatan) . "_{$tahun}.xls";
+        $nama_wilayah = $semua_kec ? 'KABUPATEN_BANDUNG' : str_replace(' ', '_', $data['info_kec']->Nama_Kecamatan);
+        $filename = ($semua_kec ? 'Rekap_Per_Kecamatan_' : 'Rekap_Kecamatan_') . $nama_wilayah . "_{$tahun}.xls";
 
         header("Content-Type: application/vnd.ms-excel; charset=utf-8");
         header("Content-Disposition: attachment; filename=\"$filename\"");
@@ -878,13 +916,17 @@ class Sip extends Admin_Controller
         ));
 
         $data = $this->resolve_rekap_scope(TRUE);
-        $data['rekap_kecamatan'] = $this->sip_model->get_rekap_ibu_bayi_kecamatan($data['selected_kec'], $data['selected_bulan'], $data['selected_tahun']);
+        // Tanpa kecamatan terpilih: rekap semua kecamatan se-kabupaten
+        $jenjang = $data['all_kec'] ? 'kecamatan' : 'desa';
+        $data['jenjang_rekap'] = $data['all_kec'] ? 'kabupaten' : '';
+        $data['rekap_kecamatan'] = $this->sip_model->get_rekap_ibu_bayi_kecamatan($data['selected_kec'], $data['selected_bulan'], $data['selected_tahun'], $jenjang);
 
         $data['months'] = array(
             1 => 'Januari', 2 => 'Februari', 3 => 'Maret', 4 => 'April',
             5 => 'Mei', 6 => 'Juni', 7 => 'Juli', 8 => 'Agustus',
             9 => 'September', 10 => 'Oktober', 11 => 'November', 12 => 'Desember'
         );
+        $data['nama_bulan'] = $data['all_bulan'] ? 'Semua Bulan' : $data['months'][$data['selected_bulan']];
         $current_year = intval(date('Y'));
         $data['years'] = range($current_year, $current_year - 5);
 
@@ -899,33 +941,50 @@ class Sip extends Admin_Controller
      */
     public function rekap_ibu_bayi_kecamatan_pdf()
     {
-        $kec_id = $this->input->get('kec_id');
-        $bulan = $this->input->get('bulan');
+        $kec_id = trim((string) $this->input->get('kec_id'));
+        $bulan = trim((string) $this->input->get('bulan'));
         $tahun = $this->input->get('tahun');
 
-        if (empty($kec_id) || empty($bulan) || empty($tahun)) {
+        if ($kec_id === '' || $bulan === '' || !ctype_digit($bulan) || empty($tahun)) {
             show_error('Parameter laporan tidak lengkap.', 400);
         }
+        if ($bulan !== '0' && ((int) $bulan < 1 || (int) $bulan > 12)) {
+            show_error('Bulan laporan tidak valid.', 400);
+        }
+        // nilai '0' pada bulan berarti gabungan semua bulan
+        $semua_bulan = ($bulan === '0');
         if ((int) $this->session->userdata('level_id') >= 3) {
             $kec_id = $this->session->userdata('kec_id');
         }
 
-        $data['info_kec'] = $this->db->get_where('master_kecamatan', array('Kd_Kec' => $kec_id))->row();
-        if (!$data['info_kec']) {
-            show_error('Kecamatan tidak ditemukan.', 404);
+        // kec_id '0' : rekap semua kecamatan se-kabupaten, baris laporan = kecamatan
+        $semua_kec = ($kec_id === '0');
+        $data['jenjang_rekap'] = $semua_kec ? 'kabupaten' : '';
+        if ($semua_kec) {
+            $data['info_kec'] = null;
+        } else {
+            $data['info_kec'] = $this->db->get_where('master_kecamatan', array('Kd_Kec' => $kec_id))->row();
+            if (!$data['info_kec']) {
+                show_error('Kecamatan tidak ditemukan.', 404);
+            }
         }
-        $data['rekap_kecamatan'] = $this->sip_model->get_rekap_ibu_bayi_kecamatan($kec_id, $bulan, $tahun);
+        $data['rekap_kecamatan'] = $this->sip_model->get_rekap_ibu_bayi_kecamatan(
+            $semua_kec ? '' : $kec_id, $bulan, $tahun, $semua_kec ? 'kecamatan' : 'desa'
+        );
 
         $months = array(
             1 => 'Januari', 2 => 'Februari', 3 => 'Maret', 4 => 'April',
             5 => 'Mei', 6 => 'Juni', 7 => 'Juli', 8 => 'Agustus',
             9 => 'September', 10 => 'Oktober', 11 => 'November', 12 => 'Desember'
         );
-        $data['nama_bulan'] = $months[intval($bulan)];
+        $data['nama_bulan'] = $semua_bulan ? 'Semua Bulan' : $months[intval($bulan)];
         $data['tahun'] = $tahun;
+        $data['is_rekap_periode'] = $semua_bulan;
+        $data['label_periode'] = $data['nama_bulan'] . ' ' . $tahun;
 
         $html = $this->load->view('sip/pdf_rekap_ibu_bayi_kecamatan', $data, TRUE);
-        $filename = "Rekap_Ibu_Hamil_Bayi_Kecamatan_" . str_replace(' ', '_', $data['info_kec']->Nama_Kecamatan) . "_{$data['nama_bulan']}_{$tahun}";
+        $nama_wilayah = $semua_kec ? 'Kabupaten' : 'Kecamatan_' . str_replace(' ', '_', $data['info_kec']->Nama_Kecamatan);
+        $filename = "Rekap_Ibu_Hamil_Bayi_{$nama_wilayah}_" . str_replace(' ', '_', $data['nama_bulan']) . "_{$tahun}";
 
         $mpdf = new \Mpdf\Mpdf([
             'mode' => 'utf-8',
@@ -947,32 +1006,49 @@ class Sip extends Admin_Controller
      */
     public function rekap_ibu_bayi_kecamatan_excel()
     {
-        $kec_id = $this->input->get('kec_id');
-        $bulan = $this->input->get('bulan');
+        $kec_id = trim((string) $this->input->get('kec_id'));
+        $bulan = trim((string) $this->input->get('bulan'));
         $tahun = $this->input->get('tahun');
 
-        if (empty($kec_id) || empty($bulan) || empty($tahun)) {
+        if ($kec_id === '' || $bulan === '' || !ctype_digit($bulan) || empty($tahun)) {
             show_error('Parameter laporan tidak lengkap.', 400);
         }
+        if ($bulan !== '0' && ((int) $bulan < 1 || (int) $bulan > 12)) {
+            show_error('Bulan laporan tidak valid.', 400);
+        }
+        // nilai '0' pada bulan berarti gabungan semua bulan
+        $semua_bulan = ($bulan === '0');
         if ((int) $this->session->userdata('level_id') >= 3) {
             $kec_id = $this->session->userdata('kec_id');
         }
 
-        $data['info_kec'] = $this->db->get_where('master_kecamatan', array('Kd_Kec' => $kec_id))->row();
-        if (!$data['info_kec']) {
-            show_error('Kecamatan tidak ditemukan.', 404);
+        // kec_id '0' : rekap semua kecamatan se-kabupaten, baris laporan = kecamatan
+        $semua_kec = ($kec_id === '0');
+        $data['jenjang_rekap'] = $semua_kec ? 'kabupaten' : '';
+        if ($semua_kec) {
+            $data['info_kec'] = null;
+        } else {
+            $data['info_kec'] = $this->db->get_where('master_kecamatan', array('Kd_Kec' => $kec_id))->row();
+            if (!$data['info_kec']) {
+                show_error('Kecamatan tidak ditemukan.', 404);
+            }
         }
-        $data['rekap_kecamatan'] = $this->sip_model->get_rekap_ibu_bayi_kecamatan($kec_id, $bulan, $tahun);
+        $data['rekap_kecamatan'] = $this->sip_model->get_rekap_ibu_bayi_kecamatan(
+            $semua_kec ? '' : $kec_id, $bulan, $tahun, $semua_kec ? 'kecamatan' : 'desa'
+        );
 
         $months = array(
             1 => 'Januari', 2 => 'Februari', 3 => 'Maret', 4 => 'April',
             5 => 'Mei', 6 => 'Juni', 7 => 'Juli', 8 => 'Agustus',
             9 => 'September', 10 => 'Oktober', 11 => 'November', 12 => 'Desember'
         );
-        $data['nama_bulan'] = $months[intval($bulan)];
+        $data['nama_bulan'] = $semua_bulan ? 'Semua Bulan' : $months[intval($bulan)];
         $data['tahun'] = $tahun;
+        $data['is_rekap_periode'] = $semua_bulan;
+        $data['label_periode'] = $data['nama_bulan'] . ' ' . $tahun;
 
-        $filename = "Rekap_Ibu_Hamil_Bayi_Kecamatan_" . str_replace(' ', '_', $data['info_kec']->Nama_Kecamatan) . "_{$data['nama_bulan']}_{$tahun}.xls";
+        $nama_wilayah = $semua_kec ? 'Kabupaten' : 'Kecamatan_' . str_replace(' ', '_', $data['info_kec']->Nama_Kecamatan);
+        $filename = "Rekap_Ibu_Hamil_Bayi_{$nama_wilayah}_" . str_replace(' ', '_', $data['nama_bulan']) . "_{$tahun}.xls";
 
         header("Content-Type: application/vnd.ms-excel; charset=utf-8");
         header("Content-Disposition: attachment; filename=\"$filename\"");

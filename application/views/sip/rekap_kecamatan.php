@@ -1,11 +1,19 @@
+<?php
+// Jenjang rekapitulasi: 'kabupaten' = satu tabel berbaris kecamatan se-kabupaten,
+// 'kecamatan' = rekap satu kecamatan berbaris desa/kelurahan.
+$jenjang     = (isset($jenjang_rekap) && $jenjang_rekap === 'kabupaten') ? 'kabupaten' : 'kecamatan';
+// kunci kecamatan untuk tautan cetak: '0' saat semua kecamatan dipilih
+$key_kec     = $jenjang === 'kabupaten' ? '0' : $selected_kec;
+$total_baris = !empty($rekap_kecamatan) ? count($rekap_kecamatan) : 0;
+?>
 <div class="row g-5 g-xl-8">
     <div class="col-xl-12">
         <!-- Filter Card -->
         <div class="card mb-5 mb-xl-8 shadow-sm">
             <div class="card-header border-0 pt-5">
                 <h3 class="card-title align-items-start flex-column">
-                    <span class="card-label fw-bolder fs-3 mb-1">Filter Rekapitulasi Kecamatan</span>
-                    <span class="text-muted mt-1 fw-bold fs-7">Pilih Kecamatan dan Tahun untuk menampilkan Rekapitulasi Catatan Data dan Kegiatan Warga TP PKK Kecamatan</span>
+                    <span class="card-label fw-bolder fs-3 mb-1">Filter Rekapitulasi <?php echo $jenjang === 'kabupaten' ? 'Kabupaten' : 'Kecamatan'; ?></span>
+                    <span class="text-muted mt-1 fw-bold fs-7">Pilih Semua Kecamatan untuk rekap satu tabel berbaris kecamatan, atau pilih salah satu kecamatan untuk rekap berbaris desa/kelurahan</span>
                 </h3>
             </div>
             <div class="card-body">
@@ -14,6 +22,7 @@
                         <div class="col-md-5">
                             <label class="fs-6 fw-bold text-gray-700 mb-2">Kecamatan</label>
                             <select class="form-select form-select-solid" name="kec_id">
+                                <option value="0" <?php echo $jenjang === 'kabupaten' ? 'selected' : ''; ?>>Semua Kecamatan (Rekap Kabupaten)</option>
                                 <?php foreach ($kecamatan_list as $kec): ?>
                                     <option value="<?php echo $kec->Kd_Kec; ?>" <?php echo $selected_kec == $kec->Kd_Kec ? 'selected' : ''; ?>>
                                         <?php echo htmlspecialchars($kec->Nama_Kecamatan); ?>
@@ -48,23 +57,30 @@
             <div class="card-header border-0 pt-5 d-flex justify-content-between align-items-center flex-wrap gap-2">
                 <div class="card-title align-items-start flex-column">
                     <span class="card-label fw-bolder fs-3 mb-1">
-                        REKAPITULASI CATATAN DATA DAN KEGIATAN WARGA TP PKK KECAMATAN
+                        REKAPITULASI CATATAN DATA DAN KEGIATAN WARGA TP PKK
+                        <?php echo $jenjang === 'kabupaten' ? 'PER KECAMATAN' : 'KECAMATAN'; ?>
                     </span>
                     <span class="text-muted mt-1 fw-bold fs-7">
-                        KECAMATAN: <strong class="text-primary"><?php echo htmlspecialchars($info_kec ? strtoupper($info_kec->Nama_Kecamatan) : '-'); ?></strong> | 
+                        KECAMATAN: <strong class="text-primary"><?php echo $jenjang === 'kabupaten' ? 'SEMUA (' . $total_baris . ' KECAMATAN)' : htmlspecialchars($info_kec ? strtoupper($info_kec->Nama_Kecamatan) : '-'); ?></strong> | 
                         KAB/KOTA: <strong>BANDUNG</strong> | PROVINSI: <strong>JAWA BARAT</strong> | TAHUN: <strong class="text-primary"><?php echo $selected_tahun; ?></strong>
                     </span>
                 </div>
                 <div class="card-toolbar d-flex align-items-center gap-2">
-                    <a href="<?php echo site_url("sip/rekap_kecamatan_excel?kec_id={$selected_kec}&tahun={$selected_tahun}"); ?>" class="btn btn-sm btn-light-success fw-bolder">
+                    <a href="<?php echo site_url("sip/rekap_kecamatan_excel?kec_id={$key_kec}&tahun={$selected_tahun}"); ?>" class="btn btn-sm btn-light-success fw-bolder" title="Cetak satu tabel rekapitulasi">
                         <i class="fa fa-file-excel-o me-1"></i> Cetak Excel
                     </a>
-                    <a href="<?php echo site_url("sip/rekap_kecamatan_pdf?kec_id={$selected_kec}&tahun={$selected_tahun}"); ?>" target="_blank" class="btn btn-sm btn-light-danger fw-bolder">
+                    <a href="<?php echo site_url("sip/rekap_kecamatan_pdf?kec_id={$key_kec}&tahun={$selected_tahun}"); ?>" target="_blank" class="btn btn-sm btn-light-danger fw-bolder" title="Cetak satu tabel rekapitulasi">
                         <i class="fa fa-file-pdf-o me-1"></i> Cetak PDF
                     </a>
-                    <a href="<?php echo site_url("sip/sip7?kec_id={$selected_kec}&tahun={$selected_tahun}"); ?>" class="btn btn-sm btn-light-primary fw-bolder">
-                        <i class="fa fa-list me-1"></i> Detail per Desa
-                    </a>
+                    <?php if ($jenjang === 'kabupaten'): ?>
+                        <a href="<?php echo site_url("sip/sip7?kec_id=0&desa_id=0&tahun={$selected_tahun}"); ?>" class="btn btn-sm btn-light-primary fw-bolder">
+                            <i class="fa fa-list me-1"></i> Detail Catatan per Desa
+                        </a>
+                    <?php else: ?>
+                        <a href="<?php echo site_url("sip/sip7?kec_id={$selected_kec}&tahun={$selected_tahun}"); ?>" class="btn btn-sm btn-light-primary fw-bolder">
+                            <i class="fa fa-list me-1"></i> Detail per Desa
+                        </a>
+                    <?php endif; ?>
                 </div>
             </div>
 
@@ -77,7 +93,7 @@
                                 <tr>
                                     <td style="width: 170px;" class="fw-bolder">TP PKK KECAMATAN</td>
                                     <td style="width: 15px;">:</td>
-                                    <td class="fw-bold text-primary"><?php echo htmlspecialchars($info_kec ? strtoupper($info_kec->Nama_Kecamatan) : '-'); ?></td>
+                                    <td class="fw-bold text-primary"><?php echo htmlspecialchars($jenjang === 'kabupaten' ? 'SEMUA KECAMATAN (' . $total_baris . ' KECAMATAN)' : ($info_kec ? strtoupper($info_kec->Nama_Kecamatan) : '-')); ?></td>
                                 </tr>
                                 <tr>
                                     <td class="fw-bolder">KAB / KOTA</td>
@@ -109,8 +125,8 @@
                         <thead class="bg-primary text-white fw-bolder">
                             <tr>
                                 <th class="text-center align-middle" style="width: 50px;">NO</th>
-                                <th class="text-start align-middle" style="min-width: 160px;">NAMA TP PKK DESA / KEL</th>
-                                <th class="text-center align-middle">JML DUSUN</th>
+                                <th class="text-start align-middle" style="min-width: 160px;"><?php echo $jenjang === 'kabupaten' ? 'NAMA KECAMATAN' : 'NAMA TP PKK DESA / KEL'; ?></th>
+                                <th class="text-center align-middle"><?php echo $jenjang === 'kabupaten' ? 'JML DESA' : 'JML DUSUN'; ?></th>
                                 <th class="text-center align-middle">JUML RW</th>
                                 <th class="text-center align-middle">JUML RT</th>
                                 <th class="text-center align-middle">DASAWISMA</th>
@@ -126,10 +142,13 @@
                             if (!empty($rekap_kecamatan)): 
                                 $no = 1;
                                 $tot_dusun = 0; $tot_rw = 0; $tot_rt = 0; $tot_dasawisma = 0; $tot_kk = 0;
-                                $tot_warga = 0; $tot_sehat = 0;
+                                $tot_warga = 0; $tot_sehat = 0; $tot_desa = 0;
 
                                 foreach ($rekap_kecamatan as $item): 
                                     $tot_dusun += $item->jml_dusun;
+                                    if ($jenjang === 'kabupaten') {
+                                        $tot_desa += $item->jml_desa;
+                                    }
                                     $tot_rw += $item->jml_rw;
                                     $tot_rt += $item->jml_rt;
                                     $tot_dasawisma += $item->jml_dasawisma;
@@ -143,9 +162,16 @@
                                 <tr>
                                     <td><?php echo $no++; ?></td>
                                     <td class="text-start fw-bolder text-dark">
-                                        <i class="fa fa-building text-primary me-2"></i><?php echo htmlspecialchars($item->Nama_Desa); ?>
+                                        <i class="fa fa-building text-primary me-2"></i><?php echo htmlspecialchars($jenjang === 'kabupaten' ? $item->Nama_Kecamatan : $item->Nama_Desa); ?>
                                     </td>
-                                    <td><span class="badge badge-light-dark fw-bold fs-7"><?php echo number_format($item->jml_dusun, 0, ',', '.'); ?></span></td>
+                                    <td>
+                                        <?php if ($jenjang === 'kabupaten'): ?>
+                                        <span class="badge badge-light-danger fw-bold fs-7"><?php echo number_format($item->jml_desa, 0, ',', '.'); ?> Desa</span>
+                                        <div class="text-muted fs-8"><?php echo number_format($item->jml_dusun, 0, ',', '.'); ?> dusun</div>
+                                        <?php else: ?>
+                                        <span class="badge badge-light-dark fw-bold fs-7"><?php echo number_format($item->jml_dusun, 0, ',', '.'); ?></span>
+                                        <?php endif; ?>
+                                    </td>
                                     <td><span class="badge badge-light-primary fw-bold fs-7"><?php echo number_format($item->jml_rw, 0, ',', '.'); ?> RW</span></td>
                                     <td><span class="badge badge-light-info fw-bold fs-7"><?php echo number_format($item->jml_rt, 0, ',', '.'); ?> RT</span></td>
                                     <td><span class="badge badge-light-warning fw-bold fs-7"><?php echo number_format($item->jml_dasawisma, 0, ',', '.'); ?></span></td>
@@ -159,17 +185,24 @@
                                     </td>
                                     <td class="text-start fs-7"><?php echo htmlspecialchars($item->keterangan ? $item->keterangan : '-'); ?></td>
                                     <td>
-                                        <button type="button" class="btn btn-sm btn-primary px-3 py-1 fw-bold fs-8" title="Lihat Detail Lengkap" onclick='openModalDetailKec(<?php echo $item_json; ?>)'>
-                                            <i class="fa fa-eye me-1"></i> Detail
-                                        </button>
+                                        <div class="d-flex justify-content-center align-items-center gap-1 flex-wrap">
+                                            <button type="button" class="btn btn-sm btn-primary px-2 py-1 fw-bold fs-8" title="Lihat Detail Lengkap" onclick='openModalDetailKec(<?php echo $item_json; ?>)'>
+                                                <i class="fa fa-eye me-1"></i> Detail
+                                            </button>
+                                            <?php if ($jenjang === 'kabupaten'): ?>
+                                            <a href="<?php echo site_url("sip/sip7?kec_id={$item->Kd_Kec}&desa_id=0&tahun={$selected_tahun}"); ?>" class="btn btn-sm btn-light fw-bold fs-8" title="Lihat daftar catatan desa di kecamatan ini">
+                                                <i class="fa fa-list me-1"></i> Desa
+                                            </a>
+                                            <?php endif; ?>
+                                        </div>
                                     </td>
                                 </tr>
                             <?php endforeach; ?>
                         </tbody>
                         <tfoot class="bg-light-primary fw-bolder text-dark border-top-2 border-primary">
                             <tr>
-                                <th colspan="2" class="text-center align-middle">JUMLAH</th>
-                                <th><?php echo number_format($tot_dusun, 0, ',', '.'); ?></th>
+                                <th colspan="2" class="text-center align-middle"><?php echo $jenjang === 'kabupaten' ? 'JUMLAH SE-KABUPATEN' : 'JUMLAH'; ?></th>
+                                <th><?php echo $jenjang === 'kabupaten' ? number_format($tot_desa, 0, ',', '.') . ' Desa' : number_format($tot_dusun, 0, ',', '.'); ?></th>
                                 <th><?php echo number_format($tot_rw, 0, ',', '.'); ?> RW</th>
                                 <th><?php echo number_format($tot_rt, 0, ',', '.'); ?> RT</th>
                                 <th><?php echo number_format($tot_dasawisma, 0, ',', '.'); ?></th>
@@ -215,7 +248,7 @@
                     <table class="table table-bordered table-striped align-middle text-center gs-2 gy-2 fs-7 border-gray-400">
                         <thead class="bg-secondary text-dark fw-bolder align-middle">
                             <tr>
-                                <th rowspan="3" style="min-width: 130px;">NAMA TP PKK DESA / KEL</th>
+                                <th rowspan="3" style="min-width: 130px;"><?php echo $jenjang === 'kabupaten' ? 'NAMA KECAMATAN' : 'NAMA TP PKK DESA / KEL'; ?></th>
                                 <th rowspan="3">JML DUSUN</th>
                                 <th rowspan="3">JUML RW</th>
                                 <th rowspan="3">JUML RT</th>
@@ -283,11 +316,12 @@
 
 <script>
 function openModalDetailKec(item) {
-    document.getElementById('detail_kec_modal_title').innerHTML = '<i class="fa fa-file-text-o text-white me-2"></i> Detail Rekap Desa: ' + item.Nama_Desa + ' (Tahun <?php echo $selected_tahun; ?>)';
+    var namaWilayah = item.Nama_Desa || item.Nama_Kecamatan || '-';
+    document.getElementById('detail_kec_modal_title').innerHTML = '<i class="fa fa-file-text-o text-white me-2"></i> Detail Rekap <?php echo $jenjang === 'kabupaten' ? 'Kecamatan' : 'Desa'; ?>: ' + namaWilayah + ' (Tahun <?php echo $selected_tahun; ?>)';
 
     var htmlTable = '<tr>' +
-        '<td class="text-start fw-bold">' + item.Nama_Desa + '</td>' +
-        '<td>' + item.jml_dusun + '</td>' +
+        '<td class="text-start fw-bold">' + namaWilayah + '</td>' +
+        '<td>' + (item.jml_dusun || 0) + '</td>' +
         '<td>' + item.jml_rw + '</td>' +
         '<td>' + item.jml_rt + '</td>' +
         '<td>' + item.jml_dasawisma + '</td>' +

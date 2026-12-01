@@ -14,6 +14,11 @@
 </head>
 <body>
 <?php
+// Jenjang laporan: 'kabupaten' = satu tabel berbaris kecamatan,
+// 'kecamatan' = rekap satu kecamatan berbaris desa/kelurahan.
+$jenjang = (isset($jenjang_rekap) && $jenjang_rekap === 'kabupaten') ? 'kabupaten' : 'kecamatan';
+// Jenjang kabupaten menambah satu kolom JUMLAH DESA di depan kolom dusun.
+$n_kolom = ($jenjang === 'kabupaten') ? 20 : 19;
 // Satu halaman rekap per kecamatan saat "Semua Kecamatan" dipilih dari halaman Catatan.
 $cetak = !empty($cetak_units) ? $cetak_units : array(array(
     'nama_kecamatan' => $info_kec ? $info_kec->Nama_Kecamatan : '',
@@ -30,28 +35,31 @@ foreach ($cetak as $idx_cetak => $unit):
 ?>
 <table style="<?php echo $idx_cetak > 0 ? 'page-break-before: always;' : ''; ?>">
     <tr>
-        <td colspan="19" class="bold" style="text-align:center; font-size:11pt;">REKAPITULASI DATA/BUKU CATATAN IBU HAMIL, MELAHIRKAN, NIFAS, IBU MENINGGAL, KELAHIRAN BAYI, BAYI MENINGGAL DAN KEMATIAN BALITA PADA TINGKAT TP PKK KECAMATAN</td>
+        <td colspan="<?php echo $n_kolom; ?>" class="bold" style="text-align:center; font-size:11pt;">REKAPITULASI DATA/BUKU CATATAN IBU HAMIL, MELAHIRKAN, NIFAS, IBU MENINGGAL, KELAHIRAN BAYI, BAYI MENINGGAL DAN KEMATIAN BALITA PADA TINGKAT TP PKK <?php echo $jenjang === 'kabupaten' ? 'KABUPATEN' : 'KECAMATAN'; ?></td>
     </tr>
     <tr>
-        <td colspan="19" style="text-align:center; font-size:10pt;">BULAN: <?php echo strtoupper($nama_bulan); ?> &nbsp;&nbsp; TAHUN: <?php echo $tahun; ?></td>
+        <td colspan="<?php echo $n_kolom; ?>" style="text-align:center; font-size:10pt;">BULAN: <?php echo strtoupper($nama_bulan); ?> &nbsp;&nbsp; TAHUN: <?php echo $tahun; ?></td>
     </tr>
     <tr>
         <td colspan="6" class="text-left">KAB/KOTA: KABUPATEN BANDUNG</td>
-        <td colspan="13" class="text-left">KECAMATAN: <?php echo htmlspecialchars($info_kec ? strtoupper($info_kec->Nama_Kecamatan) : '-'); ?> &nbsp;&nbsp; PROVINSI: JAWA BARAT</td>
+        <td colspan="<?php echo $n_kolom - 6; ?>" class="text-left">KECAMATAN: <?php echo $jenjang === 'kabupaten' ? 'SE-KABUPATEN BANDUNG' : htmlspecialchars($info_kec ? strtoupper($info_kec->Nama_Kecamatan) : '-'); ?> &nbsp;&nbsp; PROVINSI: JAWA BARAT</td>
     </tr>
     <?php if (!empty($is_rekap_periode)): ?>
-    <tr><td colspan="19" style="text-align:center; font-weight:normal;">Angka merupakan gabungan <?php echo htmlspecialchars(strtoupper($label_periode)); ?>.</td></tr>
+    <tr><td colspan="<?php echo $n_kolom; ?>" style="text-align:center; font-weight:normal;">Angka merupakan gabungan <?php echo htmlspecialchars(strtoupper($label_periode)); ?>.</td></tr>
     <?php endif; ?>
     <?php if ($total_cetak > 1): ?>
-    <tr><td colspan="19" style="text-align:center; font-weight:normal;">Halaman <?php echo $idx_cetak + 1; ?> dari <?php echo $total_cetak; ?> kecamatan.</td></tr>
+    <tr><td colspan="<?php echo $n_kolom; ?>" style="text-align:center; font-weight:normal;">Halaman <?php echo $idx_cetak + 1; ?> dari <?php echo $total_cetak; ?> kecamatan.</td></tr>
     <?php endif; ?>
-    <tr><td colspan="19"></td></tr>
+    <tr><td colspan="<?php echo $n_kolom; ?>"></td></tr>
 
     <!-- Header Kolom -->
     <thead>
         <tr>
             <th rowspan="3">NO</th>
-            <th rowspan="3">NAMA DESA/ KEL</th>
+            <th rowspan="3"><?php echo $jenjang === 'kabupaten' ? 'NAMA KECAMATAN' : 'NAMA DESA/ KEL'; ?></th>
+            <?php if ($jenjang === 'kabupaten'): ?>
+            <th rowspan="3">DESA</th>
+            <?php endif; ?>
             <th rowspan="3">DUSUN/LINGK</th>
             <th rowspan="3">RW</th>
             <th rowspan="3">RT</th>
@@ -78,18 +86,19 @@ foreach ($cetak as $idx_cetak => $unit):
             <th>L</th><th>P</th>
         </tr>
         <tr>
-            <?php for ($c = 1; $c <= 19; $c++): ?>
+            <?php for ($c = 1; $c <= $n_kolom; $c++): ?>
                 <th><?php echo $c; ?></th>
             <?php endfor; ?>
         </tr>
     </thead>
     <tbody>
         <?php if (!empty($rekap_kecamatan)): $no = 1;
-            $t_dusun=0; $t_rw=0; $t_rt=0; $t_dsw=0;
+            $t_dusun=0; $t_rw=0; $t_rt=0; $t_dsw=0; $t_desa=0;
             $t_ih=0; $t_imel=0; $t_inif=0; $t_imen=0;
             $t_bl=0; $t_bp=0; $t_aa=0; $t_at=0;
             $t_bml=0; $t_bmp=0; $t_bal_l=0; $t_bal_p=0;
             foreach ($rekap_kecamatan as $r):
+                $t_desa += isset($r->jml_desa) ? $r->jml_desa : 0;
                 $t_dusun += $r->jml_dusun; $t_rw += $r->jml_rw; $t_rt += $r->jml_rt; $t_dsw += $r->jml_dasawisma;
                 $t_ih += $r->ibu_hamil; $t_imel += $r->ibu_melahirkan; $t_inif += $r->ibu_nifas; $t_imen += $r->ibu_meninggal;
                 $t_bl += $r->bayi_lahir_l; $t_bp += $r->bayi_lahir_p; $t_aa += $r->bayi_akte_ada; $t_at += $r->bayi_akte_tidak;
@@ -98,7 +107,10 @@ foreach ($cetak as $idx_cetak => $unit):
         ?>
             <tr>
                 <td><?php echo $no++; ?></td>
-                <td class="text-left bold"><?php echo htmlspecialchars($r->Nama_Desa); ?></td>
+                <td class="text-left bold"><?php echo htmlspecialchars($jenjang === 'kabupaten' ? $r->Nama_Kecamatan : $r->Nama_Desa); ?></td>
+                <?php if ($jenjang === 'kabupaten'): ?>
+                <td><?php echo $r->jml_desa; ?></td>
+                <?php endif; ?>
                 <td><?php echo $r->jml_dusun; ?></td>
                 <td><?php echo $r->jml_rw; ?></td>
                 <td><?php echo $r->jml_rt; ?></td>
@@ -122,6 +134,9 @@ foreach ($cetak as $idx_cetak => $unit):
     <tfoot>
         <tr>
             <th colspan="2">JUMLAH</th>
+            <?php if ($jenjang === 'kabupaten'): ?>
+            <th><?php echo $t_desa; ?></th>
+            <?php endif; ?>
             <th><?php echo $t_dusun; ?></th>
             <th><?php echo $t_rw; ?></th>
             <th><?php echo $t_rt; ?></th>
@@ -142,7 +157,7 @@ foreach ($cetak as $idx_cetak => $unit):
         </tr>
     </tfoot>
     <?php else: ?>
-        <tr><td colspan="19">Tidak ada data.</td></tr>
+        <tr><td colspan="<?php echo $n_kolom; ?>">Tidak ada data.</td></tr>
     <?php endif; ?>
 </table>
 <?php endforeach; ?>

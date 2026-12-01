@@ -132,33 +132,54 @@
         <!-- Sheet Card -->
         <div class="card mb-5 mb-xl-8 shadow-sm">
             <div class="card-header border-0 pt-5 d-flex justify-content-between align-items-center flex-wrap gap-2">
+                <?php
+                $unit_cetak  = !empty($cetak_units) ? $cetak_units : array();
+                $jumlah_unit = count($unit_cetak);
+                // Jenjang kabupaten: satu tabel rekap berbaris kecamatan
+                $rekap_kab   = (isset($cetak_format) && $cetak_format === 'kabupaten');
+                if ($rekap_kab) {
+                    $jumlah_wilayah = isset($unit_cetak[0]['rows']) ? count($unit_cetak[0]['rows']) : 0;
+                    $format_cetak  = 'rekap satu tabel untuk ' . $jumlah_wilayah . ' kecamatan';
+                    $show_col_desa = FALSE;
+                } else {
+                    $jumlah_wilayah = $jumlah_unit;
+                    $format_cetak   = $jumlah_unit > 1 ? 'desa/kelurahan, satu halaman per desa' : 'desa/kelurahan';
+                }
+                // Baris rekap bukan baris input asli, jadi tidak bisa diubah/dihapus
+                $boleh_ubah = !$rekap_kab && empty($is_rekap_periode);
+                ?>
                 <div class="card-title align-items-start flex-column">
                     <span class="card-label fw-bolder fs-4 mb-1">
-                        CATATAN IBU HAMIL, MELAHIRKAN, NIFAS, BAYI & BALITA
+                        <?php echo $rekap_kab ? 'REKAPITULASI CATATAN IBU HAMIL, MELAHIRKAN, NIFAS, BAYI & BALITA PER KECAMATAN' : 'CATATAN IBU HAMIL, MELAHIRKAN, NIFAS, BAYI & BALITA'; ?>
                     </span>
                     <span class="text-muted mt-1 fw-bold fs-7">
-                        DESA/KEL: <strong class="text-primary"><?php echo htmlspecialchars($label_desa); ?></strong> | 
-                        DUSUN/LINGKUNGAN: <strong class="text-dark"><?php echo htmlspecialchars($label_dusun); ?></strong> | 
+                        <?php if ($rekap_kab): ?>
+                            KECAMATAN: <strong class="text-primary">SEMUA (<?php echo $jumlah_wilayah; ?> KECAMATAN)</strong> | 
+                            DUSUN/LINGKUNGAN: <strong class="text-dark">SEMUA</strong> | 
+                        <?php else: ?>
+                            DESA/KEL: <strong class="text-primary"><?php echo htmlspecialchars($label_desa); ?></strong> | 
+                            DUSUN/LINGKUNGAN: <strong class="text-dark"><?php echo htmlspecialchars($label_dusun); ?></strong> | 
+                        <?php endif; ?>
                         PERIODE: <strong class="text-dark"><?php echo htmlspecialchars(strtoupper($label_periode)); ?></strong>
                     </span>
                 </div>
                 <div class="card-toolbar d-flex align-items-center gap-2">
-                    <?php
-                    $unit_cetak  = !empty($cetak_units) ? $cetak_units : array();
-                    $jumlah_unit = count($unit_cetak);
-                    $label_unit  = (isset($cetak_format) && $cetak_format === 'kecamatan') ? 'Kecamatan' : 'Desa';
-                    ?>
                     <?php if (!empty($selected_desa)): ?>
                         <button type="button" class="btn btn-sm btn-primary fw-bolder" onclick="openModalTambah6()">
                             <i class="fa fa-plus me-1"></i> Input / Tambah Data
                         </button>
                     <?php endif; ?>
                     <?php if (!empty($selected_desa) || !empty($all_desa) || !empty($all_kec)): ?>
-                        <a href="<?php echo site_url("sip/sip6_excel?{$filter_qs}"); ?>" class="btn btn-sm btn-light-success fw-bolder" title="Cetak format <?php echo $label_unit === 'Kecamatan' ? 'rekap kecamatan' : 'desa/kelurahan'; ?> sesuai filter terpilih">
-                            <i class="fa fa-file-excel-o me-1"></i> Cetak Excel<?php if ($jumlah_unit > 1): ?> <span class="badge bg-light text-dark ms-1"><?php echo $jumlah_unit; ?> <?php echo $label_unit; ?></span><?php endif; ?>
+                        <a href="<?php echo site_url("sip/sip6_excel?{$filter_qs}"); ?>" class="btn btn-sm btn-light-success fw-bolder" title="Cetak <?php echo $format_cetak; ?> sesuai filter terpilih">
+                            <i class="fa fa-file-excel-o me-1"></i> Cetak Excel<?php if ($jumlah_wilayah > 1): ?> <span class="badge bg-light text-dark ms-1"><?php echo $jumlah_wilayah; ?> <?php echo $rekap_kab ? 'Kecamatan' : 'Desa'; ?></span><?php endif; ?>
                         </a>
-                        <a href="<?php echo site_url("sip/sip6_pdf?{$filter_qs}"); ?>" target="_blank" class="btn btn-sm btn-light-danger fw-bolder" title="Cetak format <?php echo $label_unit === 'Kecamatan' ? 'rekap kecamatan' : 'desa/kelurahan'; ?> sesuai filter terpilih">
-                            <i class="fa fa-file-pdf-o me-1"></i> Cetak PDF<?php if ($jumlah_unit > 1): ?> <span class="badge bg-light text-dark ms-1"><?php echo $jumlah_unit; ?> <?php echo $label_unit; ?></span><?php endif; ?>
+                        <a href="<?php echo site_url("sip/sip6_pdf?{$filter_qs}"); ?>" target="_blank" class="btn btn-sm btn-light-danger fw-bolder" title="Cetak <?php echo $format_cetak; ?> sesuai filter terpilih">
+                            <i class="fa fa-file-pdf-o me-1"></i> Cetak PDF<?php if ($jumlah_wilayah > 1): ?> <span class="badge bg-light text-dark ms-1"><?php echo $jumlah_wilayah; ?> <?php echo $rekap_kab ? 'Kecamatan' : 'Desa'; ?></span><?php endif; ?>
+                        </a>
+                    <?php endif; ?>
+                    <?php if ($user_level <= 2 && !empty($all_kec)): ?>
+                        <a href="<?php echo site_url("sip/rekap_ibu_bayi_kecamatan?kec_id=0&bulan={$selected_bulan}&tahun={$selected_tahun}"); ?>" class="btn btn-sm btn-light-warning fw-bolder" title="Rekapitulasi semua kecamatan se-kabupaten">
+                            <i class="fa fa-globe me-1"></i> Rekap Semua Kecamatan
                         </a>
                     <?php endif; ?>
                     <?php if ($user_level <= 3 && !empty($selected_kec)): ?>
@@ -221,7 +242,7 @@
                                 <?php if ($show_col_desa): ?>
                                 <th class="text-start align-middle" style="min-width: 130px;">DESA / KELURAHAN</th>
                                 <?php endif; ?>
-                                <th class="text-start align-middle" style="min-width: 160px;">NAMA DUSUN / LINGKUNGAN</th>
+                                <th class="text-start align-middle" style="min-width: 160px;"><?php echo $rekap_kab ? 'CAKUPAN DESA & DUSUN' : 'NAMA DUSUN / LINGKUNGAN'; ?></th>
                                 <th class="text-center align-middle">RW / RT / DSW</th>
                                 <th class="text-center align-middle">IBU HAMIL</th>
                                 <th class="text-center align-middle">MELAHIRKAN</th>
@@ -231,7 +252,7 @@
                                 <th class="text-center align-middle">KETERANGAN</th>
                                 <?php if ($is_rekap_periode): ?>
                                 <th class="text-center align-middle" style="min-width: 150px;">JUMLAH PERIODE<br><span class="fs-8 text-white opacity-75">(gabungan <?php echo htmlspecialchars(strtolower($label_periode)); ?>)</span></th>
-                                <?php else: ?>
+                                <?php elseif ($boleh_ubah): ?>
                                 <th class="text-center align-middle" style="min-width: 220px;">AKSI</th>
                                 <?php endif; ?>
                             </tr>
@@ -240,10 +261,16 @@
                             <?php 
                             if (!empty($catatan_ibu_bayi)): 
                                 $no = 1;
+                                $t_rw = $t_rt = $t_dsw = $t_hamil = $t_mel = $t_nifas = $t_lahir = $t_men = 0;
                                 foreach ($catatan_ibu_bayi as $item): 
                                     $bayi_lahir = $item->bayi_lahir_l + $item->bayi_lahir_p;
                                     $meninggal_total = $item->ibu_meninggal + $item->bayi_meninggal_l + $item->bayi_meninggal_p + $item->balita_meninggal_l + $item->balita_meninggal_p;
                                     $item_json = htmlspecialchars(json_encode($item), ENT_QUOTES, 'UTF-8');
+                                    if ($rekap_kab) {
+                                        $t_rw += $item->jml_rw; $t_rt += $item->jml_rt; $t_dsw += $item->jml_dasawisma;
+                                        $t_hamil += $item->ibu_hamil; $t_mel += $item->ibu_melahirkan; $t_nifas += $item->ibu_nifas;
+                                        $t_lahir += $bayi_lahir; $t_men += $meninggal_total;
+                                    }
                             ?>
                                 <tr>
                                     <td><?php echo $no++; ?></td>
@@ -253,9 +280,17 @@
                                     <?php if ($show_col_desa): ?>
                                     <td class="text-start fs-7"><?php echo htmlspecialchars(!empty($item->Nama_Desa) ? $item->Nama_Desa : '-'); ?></td>
                                     <?php endif; ?>
+                                    <?php if ($rekap_kab): ?>
+                                    <td class="text-start">
+                                        <i class="fa fa-sitemap text-danger me-2"></i>
+                                        <span class="badge badge-light-primary fw-bold"><?php echo $item->jml_desa; ?> Desa</span>
+                                        <span class="badge badge-light fw-bold"><?php echo $item->jml_dusun; ?> Dusun</span>
+                                    </td>
+                                    <?php else: ?>
                                     <td class="text-start fw-bolder text-dark">
                                         <i class="fa fa-map-marker text-danger me-2"></i><?php echo htmlspecialchars(!empty($item->nama_dusun) ? $item->nama_dusun : (!empty($item->Nama_Desa) ? $item->Nama_Desa : '-')); ?>
                                     </td>
+                                    <?php endif; ?>
                                     <td>
                                         <span class="badge badge-light-primary fw-bold"><?php echo $item->jml_rw; ?> RW</span>
                                         <span class="badge badge-light-info fw-bold"><?php echo $item->jml_rt; ?> RT</span>
@@ -277,7 +312,7 @@
                                         <span class="badge badge-light-primary fw-bolder"><?php echo $item->jumlah_periode; ?> periode</span>
                                         <div class="text-muted fs-8"><?php echo $item->periode_awal; ?><?php echo $item->periode_akhir != $item->periode_awal ? ' - ' . $item->periode_akhir : ''; ?></div>
                                     </td>
-                                    <?php else: ?>
+                                    <?php elseif ($boleh_ubah): ?>
                                     <td>
                                         <div class="d-flex justify-content-center align-items-center gap-1 flex-wrap">
                                             <button type="button" class="btn btn-sm btn-primary px-2 py-1 fw-bold fs-8" title="Lihat Detail Lengkap 18 Kolom" onclick='openModalDetail6(<?php echo $item_json; ?>)'>
@@ -294,6 +329,25 @@
                                     <?php endif; ?>
                                 </tr>
                             <?php endforeach; ?>
+                            <?php if ($rekap_kab): ?>
+                                <tfoot>
+                                    <tr class="bg-light fw-bolder text-center">
+                                        <td colspan="3" class="text-start">JUMLAH SE-KABUPATEN</td>
+                                        <td>
+                                            <span class="badge badge-light-primary fw-bold"><?php echo $t_rw; ?> RW</span>
+                                            <span class="badge badge-light-info fw-bold"><?php echo $t_rt; ?> RT</span>
+                                            <span class="badge badge-light-warning fw-bold"><?php echo $t_dsw; ?> DSW</span>
+                                        </td>
+                                        <td><?php echo number_format($t_hamil, 0, ',', '.'); ?></td>
+                                        <td><?php echo number_format($t_mel, 0, ',', '.'); ?></td>
+                                        <td><?php echo number_format($t_nifas, 0, ',', '.'); ?></td>
+                                        <td><?php echo number_format($t_lahir, 0, ',', '.'); ?> Bayi</td>
+                                        <td><span class="badge badge-light-danger fw-bolder"><?php echo $t_men; ?> Jiwa</span></td>
+                                        <td></td>
+                                        <?php if ($is_rekap_periode): ?><td></td><?php endif; ?>
+                                    </tr>
+                                </tfoot>
+                            <?php endif; ?>
                         </tbody>
                         <?php else: ?>
                             <tr>
