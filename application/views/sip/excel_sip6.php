@@ -43,25 +43,38 @@ foreach ($cetak as $idx_cetak => $unit):
         <tr><th colspan="18" style="border: none; font-size: 9pt; text-align: center; font-weight: normal;">Angka merupakan gabungan <?php echo htmlspecialchars(strtoupper($label_periode)); ?>; jumlah RW/RT/Dasa Wisma memakai nilai tertinggi tiap dusun.</th></tr>
         <?php endif; ?>
         <tr>
-            <td colspan="2" style="border: none; font-weight: bold; text-align: left;">DESA/KELURAHAN</td>
-            <td style="border: none;">:</td>
-            <td colspan="6" style="border: none; text-align: left;"><?php echo htmlspecialchars($label_desa); ?></td>
-            <td colspan="2" style="border: none; font-weight: bold; text-align: left;">BULAN</td>
+            <td colspan="6" style="border: none;"></td>
+            <td colspan="2" style="border: none; font-weight: bold; text-align: center;">BULAN</td>
             <td style="border: none;">:</td>
             <td colspan="6" style="border: none; text-align: left;"><?php echo htmlspecialchars(strtoupper($label_bulan)); ?></td>
+            <td colspan="3" style="border: none;"></td>
+        </tr>
+        <tr>
+            <td colspan="6" style="border: none;"></td>
+            <td colspan="2" style="border: none; font-weight: bold; text-align: center;">TAHUN</td>
+            <td style="border: none;">:</td>
+            <td colspan="6" style="border: none; text-align: left;"><?php echo htmlspecialchars($label_tahun); ?></td>
+            <td colspan="3" style="border: none;"></td>
+        </tr>
+        <tr>
+            <td colspan="2" style="border: none; font-weight: bold; text-align: left;">DESA/KELURAHAN</td>
+            <td style="border: none;">:</td>
+            <td colspan="15" style="border: none; text-align: left;"><?php echo htmlspecialchars($label_desa); ?></td>
         </tr>
         <tr>
             <td colspan="2" style="border: none; font-weight: bold; text-align: left;">KECAMATAN</td>
             <td style="border: none;">:</td>
-            <td colspan="6" style="border: none; text-align: left;"><?php echo htmlspecialchars($label_kec); ?></td>
-            <td colspan="2" style="border: none; font-weight: bold; text-align: left;">TAHUN</td>
-            <td style="border: none;">:</td>
-            <td colspan="6" style="border: none; text-align: left;"><?php echo htmlspecialchars($label_tahun); ?></td>
+            <td colspan="15" style="border: none; text-align: left;"><?php echo htmlspecialchars($label_kec); ?></td>
         </tr>
         <tr>
-            <td colspan="2" style="border: none; font-weight: bold; text-align: left;">DUSUN/LINGKUNGAN</td>
+            <td colspan="2" style="border: none; font-weight: bold; text-align: left;">KAB/KOTA</td>
             <td style="border: none;">:</td>
-            <td colspan="15" style="border: none; text-align: left;"><?php echo htmlspecialchars($label_dusun); ?></td>
+            <td colspan="15" style="border: none; text-align: left;">KABUPATEN BANDUNG</td>
+        </tr>
+        <tr>
+            <td colspan="2" style="border: none; font-weight: bold; text-align: left;">PROVINSI</td>
+            <td style="border: none;">:</td>
+            <td colspan="15" style="border: none; text-align: left;">JAWA BARAT</td>
         </tr>
         <tr><td colspan="18" style="border: none;"></td></tr>
         <?php if ($total_cetak > 1): ?>

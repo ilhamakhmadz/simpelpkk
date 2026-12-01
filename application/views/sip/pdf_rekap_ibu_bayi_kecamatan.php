@@ -42,39 +42,18 @@ foreach ($cetak as $idx_cetak => $unit):
     <div class="header-title">REKAPITULASI DATA/BUKU CATATAN</div>
     <div class="header-title">IBU HAMIL, MELAHIRKAN, NIFAS, IBU MENINGGAL, KELAHIRAN BAYI, BAYI MENINGGAL DAN</div>
     <div class="header-title" style="margin-bottom: 10px;">KEMATIAN BALITA PADA TINGKAT TP PKK <?php echo $jenjang === 'kabupaten' ? 'KABUPATEN' : 'KECAMATAN'; ?></div>
-    <?php if ($jenjang === 'kabupaten'): ?>
-    <div style="text-align: center; font-size: 8pt; margin: -6px 0 8px;">Rekapitulasi <?php echo count($rekap_kecamatan); ?> kecamatan se-Kabupaten Bandung.</div>
-    <?php endif; ?>
-    <?php if (!empty($is_rekap_periode)): ?>
-    <div style="text-align: center; font-size: 8pt; margin: -6px 0 8px;">Angka merupakan gabungan <strong><?php echo htmlspecialchars(strtoupper($label_periode)); ?></strong>.</div>
-    <?php endif; ?>
     <?php if ($total_cetak > 1): ?>
     <div style="text-align: center; font-size: 8pt; margin: -6px 0 8px;">Halaman <?php echo $idx_cetak + 1; ?> dari <?php echo $total_cetak; ?> kecamatan.</div>
     <?php endif; ?>
 
+    <table style="border: none; margin-bottom: 4px; font-size: 8pt; margin-left: auto; margin-right: auto;">
+        <tr><td style="border: none; font-weight: bold; width: 60px;">BULAN</td><td style="border: none; width: 10px;">:</td><td style="border: none;"><?php echo strtoupper($nama_bulan); ?></td></tr>
+        <tr><td style="border: none; font-weight: bold;">TAHUN</td><td style="border: none;">:</td><td style="border: none;"><?php echo $tahun; ?></td></tr>
+    </table>
     <table class="meta-table">
-        <tr>
-            <td style="width: 12%; font-weight: bold;">KAB/ KOTA</td>
-            <td style="width: 2%;">:</td>
-            <td style="width: 38%;">KABUPATEN BANDUNG</td>
-            <td style="width: 12%; font-weight: bold;">BULAN</td>
-            <td style="width: 2%;">:</td>
-            <td style="width: 34%;"><?php echo strtoupper($nama_bulan); ?></td>
-        </tr>
-        <tr>
-            <td style="font-weight: bold;">KECAMATAN</td>
-            <td>:</td>
-            <td><?php echo $jenjang === 'kabupaten' ? 'SE-KABUPATEN BANDUNG' : htmlspecialchars($info_kec ? strtoupper($info_kec->Nama_Kecamatan) : '-'); ?></td>
-            <td style="font-weight: bold;">TAHUN</td>
-            <td>:</td>
-            <td><?php echo $tahun; ?></td>
-        </tr>
-        <tr>
-            <td style="font-weight: bold;">PROVINSI</td>
-            <td>:</td>
-            <td>JAWA BARAT</td>
-            <td></td><td></td><td></td>
-        </tr>
+        <tr><td style="width: 18%; font-weight: bold;">KAB/ KOTA</td><td style="width: 2%;">:</td><td>KABUPATEN BANDUNG</td></tr>
+        <tr><td style="font-weight: bold;">KECAMATAN</td><td>:</td><td><?php echo $jenjang === 'kabupaten' ? 'SE-KABUPATEN BANDUNG' : htmlspecialchars(strtoupper($info_kec ? $info_kec->Nama_Kecamatan : '-')); ?></td></tr>
+        <tr><td style="font-weight: bold;">PROVINSI</td><td>:</td><td>JAWA BARAT</td></tr>
     </table>
 
     <table class="data-table">
@@ -85,16 +64,17 @@ foreach ($cetak as $idx_cetak => $unit):
                 <?php if ($jenjang === 'kabupaten'): ?>
                 <th rowspan="3" style="width: 26px;">DESA</th>
                 <?php endif; ?>
-                <th rowspan="3" style="width: 28px;">DUSUN/<br>LINGK</th>
-                <th rowspan="3" style="width: 22px;">RW</th>
-                <th rowspan="3" style="width: 22px;">RT</th>
-                <th rowspan="3" style="width: 28px;">DASA<br>WISMA</th>
+                <th colspan="4">JUMLAH</th>
                 <th colspan="4">JUMLAH IBU</th>
                 <th colspan="6">JUMLAH BAYI</th>
                 <th colspan="2" rowspan="2">JML BALITA MENINGGAL</th>
                 <th rowspan="3" style="width: 55px;">KETERANGAN</th>
             </tr>
             <tr>
+                <th rowspan="2" style="width: 28px;">DUSUN/<br>LINGK</th>
+                <th rowspan="2" style="width: 22px;">RW</th>
+                <th rowspan="2" style="width: 22px;">RT</th>
+                <th rowspan="2" style="width: 28px;">DASA<br>WISMA</th>
                 <th rowspan="2">HAMIL</th>
                 <th rowspan="2">MELAHIR<br>KAN</th>
                 <th rowspan="2">NIFAS</th>

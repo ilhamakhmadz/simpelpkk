@@ -93,7 +93,10 @@ class Sip extends Admin_Controller
         }
 
         // ---- Desa ----
-        if ($scope['can_pick_desa']) {
+        if ($scope['all_kec']) {
+            // "Semua Kecamatan" otomatis "Semua Desa" (filter desa disembunyikan)
+            $scope['all_desa'] = TRUE;
+        } elseif ($scope['can_pick_desa']) {
             $scope['desa_list'] = $this->sip_model->get_desa_scope($scope['selected_kec']);
             $desa = trim((string) $this->input->get_post('desa_id'));
             $valid = array();
@@ -260,6 +263,7 @@ class Sip extends Admin_Controller
         $units = array();
 
         if (!empty($data['all_kec']) && !empty($data['all_desa'])) {
+            // Kabupaten: satu tabel berbaris kecamatan
             $kecamatan = $this->sip_model->rekap_per_kecamatan($rows, $jenis);
             $units[] = array(
                 'nama_kecamatan'   => '',
@@ -275,6 +279,23 @@ class Sip extends Admin_Controller
             return;
         }
 
+        if (!empty($data['all_desa']) && empty($data['all_kec'])) {
+            // Kecamatan: satu tabel gabungan berbaris desa (Lampiran 4.17b)
+            $desa_rows = $this->sip_model->rekap_per_desa($rows, $jenis);
+            $units[] = array(
+                'nama_kecamatan'   => $data['label_kec'],
+                'jumlah_kecamatan' => 1,
+                'nama_bulan'       => $data['label_bulan'],
+                'tahun'            => $data['label_tahun'],
+                'label_periode'    => $data['label_periode'],
+                'rows'             => $desa_rows
+            );
+
+            $data['cetak_format'] = 'kecamatan';
+            $data['cetak_units'] = $units;
+            return;
+        }
+
         foreach ($this->sip_model->unit_cetak_desa($rows) as $u) {
             $units[] = array(
                 'label_desa'     => !empty($u['nama_desa']) ? strtoupper($u['nama_desa']) : 'DESA TIDAK DIKENAL',
@@ -283,7 +304,6 @@ class Sip extends Admin_Controller
                 'label_bulan'    => $data['label_bulan'],
                 'label_tahun'    => $data['label_tahun'],
                 'label_periode'  => $data['label_periode'],
-                // desa/kecamatan sudah tertulis pada kepala halaman tiap unit
                 'show_col_desa'  => FALSE,
                 'show_col_kec'   => FALSE,
                 'rows'           => $u['rows']
@@ -510,14 +530,15 @@ class Sip extends Admin_Controller
         $data['tahun'] = $data['label_tahun'];
         $this->siapkan_cetak($data, $data['catatan_ibu_bayi'], 'ibu_bayi');
 
-        // "Semua Kecamatan" memakai satu tabel rekapitulasi tingkat kabupaten
+        // "Semua Kecamatan" memakai rekap kabupaten, "Semua Desa" di kecamatan memakai rekap kecamatan
         $rekap_kab = ($data['cetak_format'] === 'kabupaten');
-        $data['jenjang_rekap'] = $rekap_kab ? 'kabupaten' : '';
-        $view = $rekap_kab ? 'sip/pdf_rekap_ibu_bayi_kecamatan' : 'sip/pdf_sip6';
+        $rekap_kec = ($data['cetak_format'] === 'kecamatan');
+        $data['jenjang_rekap'] = $rekap_kab ? 'kabupaten' : ($rekap_kec ? 'kecamatan' : '');
+        $view = ($rekap_kab || $rekap_kec) ? 'sip/pdf_rekap_ibu_bayi_kecamatan' : 'sip/pdf_sip6';
         $html = $this->load->view($view, $data, TRUE);
         $nama_file = $rekap_kab
             ? 'Rekap_Ibu_Hamil_Bayi_Kabupaten_'
-            : 'Catatan_Ibu_Hamil_Bayi_';
+            : ($rekap_kec ? 'Rekap_Ibu_Hamil_Bayi_Kecamatan_' : 'Catatan_Ibu_Hamil_Bayi_');
         $filename = $nama_file . $data['nama_wilayah_file']
             . '_' . str_replace(' ', '_', $data['label_periode']);
 
@@ -549,13 +570,14 @@ class Sip extends Admin_Controller
         $data['tahun'] = $data['label_tahun'];
         $this->siapkan_cetak($data, $data['catatan_ibu_bayi'], 'ibu_bayi');
 
-        // "Semua Kecamatan" memakai satu tabel rekapitulasi tingkat kabupaten
+        // "Semua Kecamatan" memakai rekap kabupaten, "Semua Desa" di kecamatan memakai rekap kecamatan
         $rekap_kab = ($data['cetak_format'] === 'kabupaten');
-        $data['jenjang_rekap'] = $rekap_kab ? 'kabupaten' : '';
-        $view = $rekap_kab ? 'sip/excel_rekap_ibu_bayi_kecamatan' : 'sip/excel_sip6';
+        $rekap_kec = ($data['cetak_format'] === 'kecamatan');
+        $data['jenjang_rekap'] = $rekap_kab ? 'kabupaten' : ($rekap_kec ? 'kecamatan' : '');
+        $view = ($rekap_kab || $rekap_kec) ? 'sip/excel_rekap_ibu_bayi_kecamatan' : 'sip/excel_sip6';
         $nama_file = $rekap_kab
             ? 'Rekap_Ibu_Hamil_Bayi_Kabupaten_'
-            : 'Catatan_Ibu_Hamil_Bayi_';
+            : ($rekap_kec ? 'Rekap_Ibu_Hamil_Bayi_Kecamatan_' : 'Catatan_Ibu_Hamil_Bayi_');
         $filename = $nama_file . $data['nama_wilayah_file']
             . '_' . str_replace(' ', '_', $data['label_periode']) . '.xls';
 
@@ -730,16 +752,17 @@ class Sip extends Admin_Controller
         $this->siapkan_cetak($data, $data['catatan_warga'], 'warga');
 
         // Render dynamic HTML for mPDF
-        // "Semua Kecamatan" memakai satu tabel rekapitulasi tingkat kabupaten
+        // "Semua Kecamatan" memakai rekap kabupaten, "Semua Desa" di kecamatan memakai rekap kecamatan
         $rekap_kab = ($data['cetak_format'] === 'kabupaten');
-        $data['jenjang_rekap'] = $rekap_kab ? 'kabupaten' : '';
-        $view = $rekap_kab ? 'sip/pdf_rekap_kecamatan' : 'sip/pdf_sip7';
+        $rekap_kec = ($data['cetak_format'] === 'kecamatan');
+        $data['jenjang_rekap'] = $rekap_kab ? 'kabupaten' : ($rekap_kec ? 'kecamatan' : '');
+        $view = ($rekap_kab || $rekap_kec) ? 'sip/pdf_rekap_kecamatan' : 'sip/pdf_sip7';
         $html = $this->load->view($view, $data, TRUE);
 
         // Instantiate mPDF and generate layout
         $nama_file = $rekap_kab
             ? 'Rekap_Kegiatan_Warga_Kabupaten_'
-            : 'Catatan_Kegiatan_Warga_';
+            : ($rekap_kec ? 'Rekap_Kegiatan_Warga_Kecamatan_' : 'Catatan_Kegiatan_Warga_');
         $filename = $nama_file . $data['nama_wilayah_file']
             . '_' . str_replace(' ', '_', $data['label_periode']);
 
@@ -770,13 +793,14 @@ class Sip extends Admin_Controller
         $data['tahun'] = $data['label_tahun'];
         $this->siapkan_cetak($data, $data['catatan_warga'], 'warga');
 
-        // "Semua Kecamatan" memakai satu tabel rekapitulasi tingkat kabupaten
+        // "Semua Kecamatan" memakai rekap kabupaten, "Semua Desa" di kecamatan memakai rekap kecamatan
         $rekap_kab = ($data['cetak_format'] === 'kabupaten');
-        $data['jenjang_rekap'] = $rekap_kab ? 'kabupaten' : '';
-        $view = $rekap_kab ? 'sip/excel_rekap_kecamatan' : 'sip/excel_sip7';
+        $rekap_kec = ($data['cetak_format'] === 'kecamatan');
+        $data['jenjang_rekap'] = $rekap_kab ? 'kabupaten' : ($rekap_kec ? 'kecamatan' : '');
+        $view = ($rekap_kab || $rekap_kec) ? 'sip/excel_rekap_kecamatan' : 'sip/excel_sip7';
         $nama_file = $rekap_kab
             ? 'Rekap_Kegiatan_Warga_Kabupaten_'
-            : 'Catatan_Kegiatan_Warga_';
+            : ($rekap_kec ? 'Rekap_Kegiatan_Warga_Kecamatan_' : 'Catatan_Kegiatan_Warga_');
         $filename = $nama_file . $data['nama_wilayah_file']
             . '_' . str_replace(' ', '_', $data['label_periode']) . '.xls';
 

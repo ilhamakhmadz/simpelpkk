@@ -39,8 +39,8 @@ foreach ($cetak as $idx_cetak => $unit):
     $tahun = $unit['tahun'];
     $rekap_kecamatan = $unit['rows'];
 ?>
-    <div class="header-title">REKAPITULASI CATATAN DATA DAN KEGIATAN WARGA TP PKK</div>
-    <div class="header-subtitle"><?php echo $jenjang === 'kabupaten' ? 'KABUPATEN BANDUNG' : 'KECAMATAN'; ?> TAHUN <?php echo $tahun; ?></div>
+    <div class="header-title">CATATAN DATA DAN KEGIATAN WARGA</div>
+    <div class="header-subtitle">TP PKK KECAMATAN <?php echo $jenjang === 'kabupaten' ? 'SE-KABUPATEN BANDUNG' : htmlspecialchars(strtoupper($info_kec ? $info_kec->Nama_Kecamatan : '-')); ?> TAHUN <?php echo $tahun; ?></div>
     <?php if ($jenjang === 'kabupaten'): ?>
     <div style="text-align: center; font-size: 8pt; margin: -8px 0 10px;">Rekapitulasi <?php echo count($rekap_kecamatan); ?> kecamatan se-Kabupaten Bandung.</div>
     <?php endif; ?>
@@ -53,20 +53,19 @@ foreach ($cetak as $idx_cetak => $unit):
 
     <table class="meta-table">
         <tr>
-            <td style="width: 15%; font-weight: bold;">TP PKK KECAMATAN</td>
+            <td style="width: 20%; font-weight: bold;">KECAMATAN</td>
             <td style="width: 2%;">:</td>
-            <td style="width: 40%;"><?php echo $jenjang === 'kabupaten' ? 'SE-KABUPATEN BANDUNG' : htmlspecialchars($info_kec ? strtoupper($info_kec->Nama_Kecamatan) : '-'); ?></td>
-            <td style="width: 15%; font-weight: bold;">KAB/KOTA</td>
-            <td style="width: 2%;">:</td>
-            <td style="width: 26%;">KABUPATEN BANDUNG</td>
+            <td><?php echo $jenjang === 'kabupaten' ? 'SE-KABUPATEN BANDUNG' : htmlspecialchars(strtoupper($info_kec ? $info_kec->Nama_Kecamatan : '-')); ?></td>
+        </tr>
+        <tr>
+            <td style="font-weight: bold;">KAB/KOTA</td>
+            <td>:</td>
+            <td>KABUPATEN BANDUNG</td>
         </tr>
         <tr>
             <td style="font-weight: bold;">PROVINSI</td>
             <td>:</td>
             <td>JAWA BARAT</td>
-            <td style="font-weight: bold;">TAHUN</td>
-            <td>:</td>
-            <td><?php echo $tahun; ?></td>
         </tr>
     </table>
 
@@ -74,23 +73,24 @@ foreach ($cetak as $idx_cetak => $unit):
         <thead>
             <tr>
                 <th rowspan="3" style="width: 16px;">NO</th>
-                <th rowspan="3" style="width: 70px;"><?php echo $jenjang === 'kabupaten' ? 'NAMA TP PKK KECAMATAN' : 'NAMA TP PKK DESA / KEL'; ?></th>
+                <th rowspan="3" style="width: 70px;"><?php echo $jenjang === 'kabupaten' ? 'NAMA KECAMATAN' : 'NAMA DESA / KELURAHAN'; ?></th>
                 <?php if ($jenjang === 'kabupaten'): ?>
                 <th rowspan="3" style="width: 22px;">JML DESA</th>
                 <?php endif; ?>
-                <th rowspan="3" style="width: 24px;">JML DUSUN</th>
-                <th rowspan="3" style="width: 20px;">JML RW</th>
-                <th rowspan="3" style="width: 20px;">JML RT</th>
-                <th rowspan="3" style="width: 24px;">JML DSW</th>
-                <th rowspan="3" style="width: 22px;">JML KRT</th>
-                <th rowspan="3" style="width: 22px;">JML KK</th>
+                <th rowspan="3" style="width: 24px;">JUML DUSUN / LINGKUNGAN</th>
+                <th rowspan="3" style="width: 20px;">JUML RW</th>
+                <th rowspan="3" style="width: 20px;">JUML RT</th>
+                <th rowspan="3" style="width: 24px;">JUML DASAWISMA</th>
+                <th rowspan="3" style="width: 22px;">JUML KRT</th>
+                <th rowspan="3" style="width: 22px;">JUML KK</th>
                 <th colspan="11">JUMLAH ANGGOTA KELUARGA</th>
                 <th colspan="4">KRITERIA RUMAH</th>
                 <th colspan="4">SUMBER AIR KELUARGA</th>
-                <th rowspan="3" style="width: 24px;">JML MCK</th>
+                <th rowspan="3" style="width: 24px;">JUMLAH SARANA MCK</th>
                 <th colspan="2">MAKANAN POKOK</th>
-                <th colspan="4">WARGA MENGIKUTI KEGIATAN</th>
-                <th rowspan="3" style="width: 40px;">KET</th>
+                <th rowspan="3" style="width: 20px;">UP2K</th>
+                <th colspan="3">WARGA MENGIKUTI KEGIATAN</th>
+                <th rowspan="3" style="width: 40px;">KETERANGAN</th>
             </tr>
             <tr>
                 <th colspan="2">TOTAL</th>
@@ -101,20 +101,19 @@ foreach ($cetak as $idx_cetak => $unit):
                 <th rowspan="2">IBU MENYUSUI</th>
                 <th rowspan="2">LANSIA</th>
                 <th colspan="2">3 BUTA</th>
-                <th rowspan="2">SEHAT</th>
-                <th rowspan="2">TDK SEHAT</th>
-                <th rowspan="2">TPS</th>
-                <th rowspan="2">SPAL</th>
+                <th rowspan="2">SEHAT LAYAK HUNI</th>
+                <th rowspan="2">TIDAK SEHAT LAYAK HUNI</th>
+                <th rowspan="2">MEMILIKI TMP. PEMB. SAMPAH</th>
+                <th rowspan="2">MEMILIKI SPAL DAN PENYERAPAN AIR</th>
                 <th rowspan="2">PDAM</th>
                 <th rowspan="2">SUMUR</th>
                 <th rowspan="2">SUNGAI</th>
                 <th rowspan="2">DLL</th>
                 <th rowspan="2">BERAS</th>
                 <th rowspan="2">NON BERAS</th>
-                <th rowspan="2">UP2K</th>
-                <th rowspan="2">TANAH PEK.</th>
-                <th rowspan="2">IRT</th>
-                <th rowspan="2">KESLING</th>
+                <th rowspan="2">PEMANFAATAN TANAH PEKARANGAN</th>
+                <th rowspan="2">INDUSTRI RUMAH TANGGA</th>
+                <th rowspan="2">KESEHATAN LINGKUNGAN</th>
             </tr>
             <tr>
                 <th>L</th><th>P</th><th>L</th><th>P</th><th>L</th><th>P</th>

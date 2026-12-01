@@ -74,6 +74,13 @@ class Acl
 		$this->CI->load->model('acl/rule_model');
 		$rows = $this->CI->rule_model->get_all();
 		foreach ($rows as $row) {
+			// Skip orphan rules: resource_name NULL/empty means the acl_resources
+			// row was deleted. Passing null to Zend_Acl::allow()/deny() would grant
+			// (or revoke) access to ALL resources, causing a blanket allow that
+			// leaks the full menu to every role.
+			if (empty($row->resource_name) || empty($row->role_name)) {
+				continue;
+			}
 			if ($row->access == 'allow')
 				$this->acl->allow($row->role_name, $row->resource_name);
 			else
@@ -88,10 +95,12 @@ class Acl
 		if ($resource === '')
 			return TRUE;
 
-		// Bypass for new SIP features
-		if (stripos(ltrim($resource, '/'), 'sip') === 0)
-			return TRUE;
-		
+		// NOTE: Dahulu ada bypass "if resource starts with 'sip' return TRUE" untuk
+		// fitur SIP baru. Bypass itu membuat setting Hak Akses User (allow/deny)
+		// untuk modul SIP (sip/sip6, sip/sip7, dst) selalu diabaikan sehingga menu
+		// tetap muncul ke semua role. Resource SIP kini sudah terdaftar di
+		// acl_resources, jadi biarkan ACL yang memutuskan.
+
 		// Check uri_string resources from the longest segment
 		$has_resource = $this->has($resource);
 		while ((strlen($resource) > 0) && !$has_resource) {

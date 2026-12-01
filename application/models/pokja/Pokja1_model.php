@@ -82,6 +82,7 @@ class Pokja1_model extends MY_Model
         $select .= $this->table . ".updated_date, ";
         $select .= $this->table . ".updated_id, ";
         $select .= $this->table . ".visible, ";
+        $select .= "(COALESCE(" . $this->table . ".kader_pkbn,0) + COALESCE(" . $this->table . ".kader_pkdrt,0) + COALESCE(" . $this->table . ".kader_polaasuh,0)) as jml_kader, ";
         $select .= $this->kecamatan . ".Nama_Kecamatan, ";
         $select .= $this->desa . ".Nama_Desa, ";
 
@@ -90,7 +91,18 @@ class Pokja1_model extends MY_Model
 
     public function datatables_kecamatan($level)
     {        
-        $this->datatables->select($this->_get_select().$this->dusun . ".dusun as nama_dusun, ");
+        // Select ringan untuk list view - detail dimuat via AJAX terpisah
+        $select = $this->table . ".id,";
+        $select .= $this->table . ".level, ";
+        $select .= $this->table . ".date_year, ";
+        $select .= $this->table . ".rw, ";
+        $select .= $this->table . ".rt, ";
+        $select .= "(COALESCE(" . $this->table . ".kader_pkbn,0) + COALESCE(" . $this->table . ".kader_pkdrt,0) + COALESCE(" . $this->table . ".kader_polaasuh,0)) as jml_kader, ";
+        $select .= $this->kecamatan . ".Nama_Kecamatan, ";
+        $select .= $this->desa . ".Nama_Desa, ";
+        $select .= $this->dusun . ".dusun as nama_dusun";
+
+        $this->datatables->select($select);
         $this->datatables->from($this->table);
         $this->datatables->join($this->kecamatan, $this->kecamatan . '.Kd_Kec = ' . $this->table . '.kode_kecamatan', 'left');
         $this->datatables->join($this->desa, $this->desa . '.Kd_Desa = ' . $this->table . '.kode_desa', 'left');

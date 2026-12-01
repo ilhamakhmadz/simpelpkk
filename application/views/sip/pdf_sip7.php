@@ -89,7 +89,7 @@ foreach ($cetak as $idx_cetak => $unit):
 ?>
 
     <div class="header-title">CATATAN DATA DAN KEGIATAN WARGA TP PKK</div>
-    <div class="header-subtitle"><?php echo htmlspecialchars(strtoupper($label_desa) . ' - ' . strtoupper($label_periode)); ?></div>
+    <div class="header-subtitle">DESA/KELURAHAN <?php echo htmlspecialchars(strtoupper($label_desa)); ?> TAHUN <?php echo htmlspecialchars($label_periode); ?></div>
     <?php if (!empty($all_tahun)): ?>
     <div style="text-align: center; font-size: 8pt; margin: -8px 0 10px;">Setiap baris memakai snapshot tahun terakhir dusun tersebut, tanda [...] menunjukkan tahun sumber data.</div>
     <?php endif; ?>
@@ -99,25 +99,24 @@ foreach ($cetak as $idx_cetak => $unit):
 
     <table class="meta-table">
         <tr>
-            <td style="width: 15%; font-weight: bold;">TP PKK DESA/KEL</td>
+            <td style="width: 20%; font-weight: bold;">TP PKK DESA/KEL</td>
             <td style="width: 2%;">:</td>
-            <td style="width: 40%;"><?php echo htmlspecialchars($label_desa); ?></td>
-            <td style="width: 15%; font-weight: bold;">KAB/KOTA</td>
-            <td style="width: 2%;">:</td>
-            <td style="width: 26%;">KABUPATEN BANDUNG</td>
+            <td><?php echo htmlspecialchars($label_desa); ?></td>
         </tr>
         <tr>
             <td style="font-weight: bold;">KECAMATAN</td>
             <td>:</td>
             <td><?php echo htmlspecialchars($label_kec); ?></td>
+        </tr>
+        <tr>
+            <td style="font-weight: bold;">KAB/KOTA</td>
+            <td>:</td>
+            <td>KABUPATEN BANDUNG</td>
+        </tr>
+        <tr>
             <td style="font-weight: bold;">PROVINSI</td>
             <td>:</td>
             <td>JAWA BARAT</td>
-        </tr>
-        <tr>
-            <td style="font-weight: bold;">DUSUN/LINGKUNGAN</td>
-            <td>:</td>
-            <td colspan="4"><?php echo htmlspecialchars($label_dusun); ?></td>
         </tr>
     </table>
 
@@ -137,7 +136,8 @@ foreach ($cetak as $idx_cetak => $unit):
                 <th colspan="4">SUMBER AIR KELUARGA</th>
                 <th rowspan="3" style="width: 28px;">JUMLAH SARANA MCK</th>
                 <th colspan="2">MAKANAN POKOK</th>
-                <th colspan="4">WARGA MENGIKUTI KEGIATAN</th>
+                <th rowspan="3" style="width: 20px;">UP2K</th>
+                <th colspan="3">WARGA MENGIKUTI KEGIATAN</th>
                 <th rowspan="3" style="width: 45px;">KETERANGAN</th>
             </tr>
             <!-- Baris 2 -->
@@ -160,7 +160,6 @@ foreach ($cetak as $idx_cetak => $unit):
                 <th rowspan="2" style="width: 20px;">DLL</th>
                 <th rowspan="2" style="width: 20px;">BERAS</th>
                 <th rowspan="2" style="width: 20px;">NON BERAS</th>
-                <th rowspan="2" style="width: 20px;">UP2K</th>
                 <th rowspan="2" style="width: 30px;">PEMANFAATAN TANAH PEKARANGAN</th>
                 <th rowspan="2" style="width: 28px;">INDUSTRI RUMAH TANGGA</th>
                 <th rowspan="2" style="width: 30px;">KESEHATAN LINGKUNGAN</th>

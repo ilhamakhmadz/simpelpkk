@@ -110,148 +110,126 @@
 					<!--end::Form Group-->
 				</div>
 			</div>
+			<!-- LEGACY FIELDS - HIDDEN (tidak sesuai format) -->
+			<div style="display:none">
 			<div class="fv-row row md-8">
 				<div class="col-lg-4 col-md-4 mt-6">
-					<!--end::Form Group-->
 					<div id="div-kec">
 						<label class="fs-6 form-label required">Kader PKBN</label>
-						<input class="form-control form-control-lg form-control-solid required" type="number" value="0" id="kader_pkbn" name="kader_pkbn"  required>
+						<input class="form-control form-control-lg form-control-solid required" type="number" value="0" id="kader_pkbn" name="kader_pkbn" required>
 					</div>
-					<!--begin::Form Group-->
 				</div>
 				<div class="col-lg-4 col-md-4 mt-6">
-					<!--end::Form Group-->
 					<div id="div-kec">
 						<label class="fs-6 form-label required">Kader PKDRT</label>
-						<input class="form-control form-control-lg form-control-solid required" type="number" value="0" id="kader_pkdrt" name="kader_pkdrt"  required>
+						<input class="form-control form-control-lg form-control-solid required" type="number" value="0" id="kader_pkdrt" name="kader_pkdrt" required>
 					</div>
-					<!--begin::Form Group-->
 				</div>
 				<div class="col-lg-4 col-md-4 mt-6">
-					<!--end::Form Group-->
 					<div id="div-desa">
 						<label class="fs-6 form-label required">Kader Pola Asuh</label>
-						<input class="form-control form-control-lg form-control-solid required" type="number" value="0" id="kader_polaasuh" name="kader_polaasuh"  required>
+						<input class="form-control form-control-lg form-control-solid required" type="number" value="0" id="kader_polaasuh" name="kader_polaasuh" required>
 					</div>
-					<!--end::Form Group-->
 				</div>
 			</div>
 			<div class="fv-row row md-8">
 				<div class="col-lg-6 col-md-6 mt-6">
-					<!--end::Form Group-->
 					<div id="div-kec">
 						<label class="fs-6 form-label required">Jumlah Kel. Simulasi PKBN</label>
-						<input class="form-control form-control-lg form-control-solid required" type="number" value="0" id="pkbn_klpsimulasi" name="pkbn_klpsimulasi"  required>
+						<input class="form-control form-control-lg form-control-solid required" type="number" value="0" id="pkbn_klpsimulasi" name="pkbn_klpsimulasi" required>
 					</div>
-					<!--begin::Form Group-->
 				</div>
 				<div class="col-lg-6 col-md-6 mt-6">
-					<!--end::Form Group-->
 					<div id="div-kec">
 						<label class="fs-6 form-label required">Jumlah Anggota PKBN</label>
-						<input class="form-control form-control-lg form-control-solid required" type="number" value="0" id="pkbn_angg" name="pkbn_angg"  required>
+						<input class="form-control form-control-lg form-control-solid required" type="number" value="0" id="pkbn_angg" name="pkbn_angg" required>
 					</div>
-					<!--begin::Form Group-->
 				</div>
 			</div>
 			<div class="fv-row row md-8">
 				<div class="col-lg-6 col-md-6 mt-6">
-					<!--end::Form Group-->
 					<div id="div-kec">
 						<label class="fs-6 form-label required">Jumlah Kel. Simulasi PKDRT</label>
-						<input class="form-control form-control-lg form-control-solid required" type="number" value="0" id="pkdrt_klpsimulasi" name="pkdrt_klpsimulasi"  required>
+						<input class="form-control form-control-lg form-control-solid required" type="number" value="0" id="pkdrt_klpsimulasi" name="pkdrt_klpsimulasi" required>
 					</div>
-					<!--begin::Form Group-->
 				</div>
 				<div class="col-lg-6 col-md-6 mt-6">
-					<!--end::Form Group-->
 					<div id="div-kec">
 						<label class="fs-6 form-label required">Jumlah Anggota PKDRT</label>
-						<input class="form-control form-control-lg form-control-solid required" type="number" value="0" id="pkdrt_angg" name="pkdrt_angg"  required>
+						<input class="form-control form-control-lg form-control-solid required" type="number" value="0" id="pkdrt_angg" name="pkdrt_angg" required>
 					</div>
-					<!--begin::Form Group-->
 				</div>
 			</div>
 			<div class="fv-row row md-8">
 				<div class="col-lg-6 col-md-6 mt-6">
-					<!--end::Form Group-->
 					<div id="div-kec">
 						<label class="fs-6 form-label required">Jumlah Kelompok Pola Asuh</label>
-						<input class="form-control form-control-lg form-control-solid required" type="number" value="0" id="polaasuh_klp" name="polaasuh_klp"  required>
+						<input class="form-control form-control-lg form-control-solid required" type="number" value="0" id="polaasuh_klp" name="polaasuh_klp" required>
 					</div>
-					<!--begin::Form Group-->
 				</div>
 				<div class="col-lg-6 col-md-6 mt-6">
-					<!--end::Form Group-->
 					<div id="div-kec">
 						<label class="fs-6 form-label required">Jumlah Anggota Pola Asuh</label>
-						<input class="form-control form-control-lg form-control-solid required" type="number" value="0" id="polaasuh_anggota" name="polaasuh_anggota"  required>
+						<input class="form-control form-control-lg form-control-solid required" type="number" value="0" id="polaasuh_anggota" name="polaasuh_anggota" required>
 					</div>
-					<!--begin::Form Group-->
 				</div>
 			</div>
 			<div class="fv-row row md-8">
 				<div class="col-lg-6 col-md-6 mt-6">
-					<!--end::Form Group-->
 					<div id="div-kec">
 						<label class="fs-6 form-label required">Jumlah Kelompok Lansia</label>
-						<input class="form-control form-control-lg form-control-solid required" type="number" value="0" id="lansia_klp" name="lansia_klp"  required>
+						<input class="form-control form-control-lg form-control-solid required" type="number" value="0" id="lansia_klp" name="lansia_klp" required>
 					</div>
-					<!--begin::Form Group-->
 				</div>
 				<div class="col-lg-6 col-md-6 mt-6">
-					<!--end::Form Group-->
 					<div id="div-kec">
 						<label class="fs-6 form-label required">Jumlah Anggota Lansia</label>
-						<input class="form-control form-control-lg form-control-solid required" type="number" value="0" id="lansia_angg" name="lansia_angg"  required>
+						<input class="form-control form-control-lg form-control-solid required" type="number" value="0" id="lansia_angg" name="lansia_angg" required>
 					</div>
-					<!--begin::Form Group-->
 				</div>
 			</div>
 			<div class="col-lg-6 col-md-6 mt-8">
 				<label class="fs-6 form-label fw-bolder">Kelompok Gotong Royong</label>
 			</div>
-
 			<div class="fv-row row md-8">
 				<div class="col-lg-4 col-md-4 mt-6">
-					<!--end::Form Group-->
 					<div id="div-kec">
 						<label class="fs-6 form-label required">Kerja Bakti</label>
-						<input class="form-control form-control-lg form-control-solid required" type="number" value="0" id="kelompok_kerjabakti" name="kelompok_kerjabakti"  required>
+						<input class="form-control form-control-lg form-control-solid required" type="number" value="0" id="kelompok_kerjabakti" name="kelompok_kerjabakti" required>
 					</div>
-					<!--begin::Form Group-->
 				</div>
 				<div class="col-lg-4 col-md-4 mt-6">
-					<!--end::Form Group-->
 					<div id="div-kec">
 						<label class="fs-6 form-label required">Rukun Kematian</label>
-						<input class="form-control form-control-lg form-control-solid required" type="number" value="0" id="kelompok_kematian" name="kelompok_kematian"  required>
+						<input class="form-control form-control-lg form-control-solid required" type="number" value="0" id="kelompok_kematian" name="kelompok_kematian" required>
 					</div>
-					<!--begin::Form Group-->
 				</div>
 				<div class="col-lg-4 col-md-4 mt-6">
-					<!--end::Form Group-->
 					<div id="div-desa">
 						<label class="fs-6 form-label required">Keagamaan</label>
-						<input class="form-control form-control-lg form-control-solid required" type="number" value="0" id="kelompok_keagamaan" name="kelompok_keagamaan"  required>
+						<input class="form-control form-control-lg form-control-solid required" type="number" value="0" id="kelompok_keagamaan" name="kelompok_keagamaan" required>
 					</div>
-					<!--end::Form Group-->
 				</div>
 				<div class="col-lg-4 col-md-4 mt-6">
-					<!--end::Form Group-->
 					<div id="div-kec">
 						<label class="fs-6 form-label required">Jimpitan</label>
-						<input class="form-control form-control-lg form-control-solid required" type="number" value="0" id="kelompok_jimpitan" name="kelompok_jimpitan"  required>
+						<input class="form-control form-control-lg form-control-solid required" type="number" value="0" id="kelompok_jimpitan" name="kelompok_jimpitan" required>
 					</div>
-					<!--begin::Form Group-->
 				</div>
 				<div class="col-lg-4 col-md-4 mt-6">
-					<!--end::Form Group-->
 					<div id="div-desa">
 						<label class="fs-6 form-label required">Arisan</label>
-						<input class="form-control form-control-lg form-control-solid required" type="number" value="0" id="kelompok_arisan" name="kelompok_arisan"  required>
+						<input class="form-control form-control-lg form-control-solid required" type="number" value="0" id="kelompok_arisan" name="kelompok_arisan" required>
 					</div>
-					<!--end::Form Group-->
+				</div>
+			</div>
+			</div><!-- END LEGACY FIELDS -->
+			
+			<!-- FIELD SESUAI FORMAT: Jml. Kader -->
+			<div class="fv-row row md-8">
+				<div class="col-lg-4 col-md-4 mt-6">
+					<label class="fs-6 form-label fw-bolder text-dark required">Jml. Kader</label>
+					<input class="form-control form-control-lg form-control-solid" type="number" value="0" id="jml_kader" name="jml_kader" min="0" required>
 				</div>
 			</div>
 
@@ -305,16 +283,17 @@
 			<?php endforeach; ?>
 			<!-- =================== AKHIR PROGRAM POKJA I =================== -->
 
+			<!-- KETERANGAN - HIDDEN (tidak sesuai format) -->
+			<div style="display:none">
 			<div class="fv-row row ">
 				<div class="col-lg-12 col-md-12">
-					<!--end::Form Group-->
 					<div class="">
 						<label class="fs-6 form-label mt-6">Keterangan</label>
 						<textarea class="form-control form-control-lg form-control-solid"
 							name="keterangan" id="keterangan"></textarea>
 					</div>
-					<!--end::Form Group-->
 				</div>
+			</div>
 			</div>
 			<div class="d-flex flex-stack">
 				<!--begin::Send-->

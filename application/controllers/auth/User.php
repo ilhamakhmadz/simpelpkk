@@ -193,6 +193,13 @@ class User extends Admin_Controller
      */
     public function last_login()
     {
+        // Halaman ini khusus tingkat Kabupaten (level 1 Super Admin & 2 Kabupaten).
+        $level = (int) $this->session->userdata('level_id');
+        if (! in_array($level, array(1, 2), true)) {
+            show_error(lang('error_401'), 401, lang('error_401_title'));
+            return;
+        }
+
         $this->load->vars(array(
             'page_title' => 'Last Login Activity',
             'url_home' => '<li class="breadcrumb-item"><a href="' . base_url('dashboard/home') . '" class="text-muted text-hover-primary">Home</a></li>',

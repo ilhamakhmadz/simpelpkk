@@ -940,14 +940,14 @@ License: For each use you must have a valid license purchased only from above li
                                     <div class="row">
                                         <?php
 
-                                    function set_active($menus, $curr_uri, $acl)
+                                    function set_active($menus, $curr_uri, $acl, $level_id = 0)
                                     {
                                         foreach ($menus as $index => $menu) {
                                             $is_active = false;
                                             $is_allowed = false;
                                             $has_children = isset($menu['children']) and is_array($menu['children']);
                                             if ($has_children) {
-                                                $menus[$index]['children'] = set_active($menus[$index]['children'], $curr_uri, $acl);
+                                                $menus[$index]['children'] = set_active($menus[$index]['children'], $curr_uri, $acl, $level_id);
                                                 foreach ($menus[$index]['children'] as $menu_item) {
                                                     if ($menu_item['is_active']) {
                                                         $is_active = $is_active || true;
@@ -959,6 +959,10 @@ License: For each use you must have a valid license purchased only from above li
                                             } else {
                                                 $is_active = strpos($curr_uri, $menu['uri']) === 0;
                                                 $is_allowed = !isset($menu['uri']) || $acl->is_allowed($menu['uri']);
+                                                // Gate berbasis level_id: item boleh punya 'levels' => array(...)
+                                                if ($is_allowed && isset($menu['levels']) && is_array($menu['levels'])) {
+                                                    $is_allowed = in_array((int) $level_id, array_map('intval', $menu['levels']), true);
+                                                }
                                             }
                                             $menus[$index]['is_active'] = $is_active;
                                             $menus[$index]['is_allowed'] = $is_allowed;
@@ -975,7 +979,7 @@ License: For each use you must have a valid license purchased only from above li
             $curr_uri = 'home';
         }
         $this->load->config('navigation');
-        $navigation = set_active($this->config->item('navigation'), $curr_uri, $this->acl);
+        $navigation = set_active($this->config->item('navigation'), $curr_uri, $this->acl, (int) $this->session->userdata('level_id'));
         foreach ($navigation as $nav_lvl_1) :
             $is_active = (isset($nav_lvl_1['is_active']) && $nav_lvl_1['is_active']);
             $is_allowed = (isset($nav_lvl_1['is_allowed']) && $nav_lvl_1['is_allowed']);

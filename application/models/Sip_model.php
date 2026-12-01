@@ -952,6 +952,73 @@ class Sip_model extends MY_Model
     }
 
     /**
+     * Ringkas baris per dusun menjadi satu baris per desa dalam satu kecamatan.
+     * Dipakai untuk cetak rekap tingkat kecamatan (Lampiran 4.17b).
+     *
+     * @param array  $rows baris hasil get_catatan_*_by_scope()
+     * @param string $jenis 'ibu_bayi' | 'warga'
+     * @return array
+     */
+    public function rekap_per_desa($rows, $jenis)
+    {
+        $kolom = $this->kolom_cetak_satuan($jenis);
+        $per_desa = array();
+
+        foreach ($rows as $r) {
+            $key = trim((string) $r->kode_desa);
+            if ($key === '') $key = 'unknown';
+
+            if (!isset($per_desa[$key])) {
+                $k = new stdClass();
+                $k->id = 0;
+                $k->kode_desa = $r->kode_desa;
+                $k->kode_kecamatan = $r->kode_kecamatan;
+                $k->Nama_Desa = isset($r->Nama_Desa) ? $r->Nama_Desa : '';
+                $k->Nama_Kecamatan = isset($r->Nama_Kecamatan) ? $r->Nama_Kecamatan : '';
+                $k->keterangan = '';
+                foreach ($kolom as $col) {
+                    $k->{$col} = 0;
+                }
+                $per_desa[$key] = array(
+                    'info'  => $k,
+                    'dusun' => array(),
+                    'ket'   => array(),
+                    'baris' => 0
+                );
+            }
+
+            foreach ($kolom as $col) {
+                $per_desa[$key]['info']->{$col} += (int) $r->{$col};
+            }
+            $per_desa[$key]['baris']++;
+
+            $nama_dusun = trim((string) $r->nama_dusun);
+            if ($nama_dusun !== '' && !in_array($nama_dusun, $per_desa[$key]['dusun'], TRUE)) {
+                $per_desa[$key]['dusun'][] = $nama_dusun;
+            }
+
+            $ket = trim((string) $r->keterangan);
+            if ($ket !== '' && !in_array($ket, $per_desa[$key]['ket'], TRUE)) {
+                $per_desa[$key]['ket'][] = $ket;
+            }
+        }
+
+        $hasil = array();
+        foreach ($per_desa as $d) {
+            $d['info']->jml_dusun = $d['dusun'] ? count($d['dusun']) : $d['baris'];
+            $ket = implode('; ', $d['ket']);
+            $d['info']->keterangan = strlen($ket) > 120 ? substr($ket, 0, 117) . '...' : $ket;
+            $hasil[] = $d['info'];
+        }
+
+        usort($hasil, function ($a, $b) {
+            return strcasecmp($a->Nama_Desa, $b->Nama_Desa);
+        });
+
+        return $hasil;
+    }
+
+    /**
      * Ringkas baris per dusun menjadi satu baris per kecamatan se-kabupaten,
      * dipakai tampilan maupun cetak rekap tingkat kabupaten.
      *

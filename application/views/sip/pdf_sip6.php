@@ -52,36 +52,15 @@ foreach ($cetak as $idx_cetak => $unit):
     <div style="text-align: center; font-size: 8pt; margin: -6px 0 8px;">Halaman <?php echo $idx_cetak + 1; ?> dari <?php echo $total_cetak; ?> desa.</div>
     <?php endif; ?>
 
+    <table style="border: none; margin-bottom: 4px; font-size: 8pt; margin-left: auto; margin-right: auto;">
+        <tr><td style="border: none; font-weight: bold; width: 60px;">BULAN</td><td style="border: none; width: 10px;">:</td><td style="border: none;"><?php echo htmlspecialchars(strtoupper($label_bulan)); ?></td></tr>
+        <tr><td style="border: none; font-weight: bold;">TAHUN</td><td style="border: none;">:</td><td style="border: none;"><?php echo htmlspecialchars($label_tahun); ?></td></tr>
+    </table>
     <table class="meta-table">
-        <tr>
-            <td style="width: 15%; font-weight: bold;">DESA/KELURAHAN</td>
-            <td style="width: 2%;">:</td>
-            <td style="width: 38%;"><?php echo htmlspecialchars($label_desa); ?></td>
-            <td style="width: 12%; font-weight: bold;">BULAN</td>
-            <td style="width: 2%;">:</td>
-            <td style="width: 31%;"><?php echo htmlspecialchars(strtoupper($label_bulan)); ?></td>
-        </tr>
-        <tr>
-            <td style="font-weight: bold;">KECAMATAN</td>
-            <td>:</td>
-            <td><?php echo htmlspecialchars($label_kec); ?></td>
-            <td style="font-weight: bold;">TAHUN</td>
-            <td>:</td>
-            <td><?php echo htmlspecialchars($label_tahun); ?></td>
-        </tr>
-        <tr>
-            <td style="font-weight: bold;">DUSUN/LINGKUNGAN</td>
-            <td>:</td>
-            <td colspan="4"><?php echo htmlspecialchars($label_dusun); ?></td>
-        </tr>
-        <tr>
-            <td style="font-weight: bold;">KAB/KOTA</td>
-            <td>:</td>
-            <td>KABUPATEN BANDUNG</td>
-            <td style="font-weight: bold;">PROVINSI</td>
-            <td>:</td>
-            <td>JAWA BARAT</td>
-        </tr>
+        <tr><td style="width: 18%; font-weight: bold;">DESA/KELURAHAN</td><td style="width: 2%;">:</td><td><?php echo htmlspecialchars($label_desa); ?></td></tr>
+        <tr><td style="font-weight: bold;">KECAMATAN</td><td>:</td><td><?php echo htmlspecialchars($label_kec); ?></td></tr>
+        <tr><td style="font-weight: bold;">KAB/KOTA</td><td>:</td><td>KABUPATEN BANDUNG</td></tr>
+        <tr><td style="font-weight: bold;">PROVINSI</td><td>:</td><td>JAWA BARAT</td></tr>
     </table>
 
     <table class="data-table">

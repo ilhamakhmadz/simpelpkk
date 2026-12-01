@@ -35,18 +35,34 @@ foreach ($cetak as $idx_cetak => $unit):
 ?>
 <table style="<?php echo $idx_cetak > 0 ? 'page-break-before: always;' : ''; ?>">
     <tr>
-        <td colspan="<?php echo $n_kolom; ?>" class="bold" style="text-align:center; font-size:11pt;">REKAPITULASI DATA/BUKU CATATAN IBU HAMIL, MELAHIRKAN, NIFAS, IBU MENINGGAL, KELAHIRAN BAYI, BAYI MENINGGAL DAN KEMATIAN BALITA PADA TINGKAT TP PKK <?php echo $jenjang === 'kabupaten' ? 'KABUPATEN' : 'KECAMATAN'; ?></td>
+        <td colspan="<?php echo $n_kolom; ?>" class="bold" style="text-align:center; font-size:11pt;">REKAPITULASI DATA/BUKU CATATAN</td>
     </tr>
     <tr>
-        <td colspan="<?php echo $n_kolom; ?>" style="text-align:center; font-size:10pt;">BULAN: <?php echo strtoupper($nama_bulan); ?> &nbsp;&nbsp; TAHUN: <?php echo $tahun; ?></td>
+        <td colspan="<?php echo $n_kolom; ?>" class="bold" style="text-align:center; font-size:11pt;">IBU HAMIL, MELAHIRKAN, NIFAS, IBU MENINGGAL, KELAHIRAN BAYI, BAYI MENINGGAL DAN KEMATIAN BALITA PADA TINGKAT TP PKK <?php echo $jenjang === 'kabupaten' ? 'KABUPATEN' : 'KECAMATAN'; ?></td>
+    </tr>
+    <tr><td colspan="<?php echo $n_kolom; ?>" style="border:none;"></td></tr>
+    <tr>
+        <td colspan="<?php echo $n_kolom; ?>" style="text-align:center; border:none; font-weight:bold;">BULAN : <?php echo strtoupper($nama_bulan); ?></td>
     </tr>
     <tr>
-        <td colspan="6" class="text-left">KAB/KOTA: KABUPATEN BANDUNG</td>
-        <td colspan="<?php echo $n_kolom - 6; ?>" class="text-left">KECAMATAN: <?php echo $jenjang === 'kabupaten' ? 'SE-KABUPATEN BANDUNG' : htmlspecialchars($info_kec ? strtoupper($info_kec->Nama_Kecamatan) : '-'); ?> &nbsp;&nbsp; PROVINSI: JAWA BARAT</td>
+        <td colspan="<?php echo $n_kolom; ?>" style="text-align:center; border:none; font-weight:bold;">TAHUN : <?php echo $tahun; ?></td>
     </tr>
-    <?php if (!empty($is_rekap_periode)): ?>
-    <tr><td colspan="<?php echo $n_kolom; ?>" style="text-align:center; font-weight:normal;">Angka merupakan gabungan <?php echo htmlspecialchars(strtoupper($label_periode)); ?>.</td></tr>
-    <?php endif; ?>
+    <tr><td colspan="<?php echo $n_kolom; ?>" style="border:none;"></td></tr>
+    <tr>
+        <td colspan="6" class="text-left" style="border:none; font-weight:bold;">KAB/ KOTA</td>
+        <td style="border:none;">:</td>
+        <td colspan="<?php echo $n_kolom - 7; ?>" class="text-left" style="border:none;">KABUPATEN BANDUNG</td>
+    </tr>
+    <tr>
+        <td colspan="6" class="text-left" style="border:none; font-weight:bold;">KECAMATAN</td>
+        <td style="border:none;">:</td>
+        <td colspan="<?php echo $n_kolom - 7; ?>" class="text-left" style="border:none;"><?php echo $jenjang === 'kabupaten' ? 'SE-KABUPATEN BANDUNG' : htmlspecialchars(strtoupper($info_kec ? $info_kec->Nama_Kecamatan : '-')); ?></td>
+    </tr>
+    <tr>
+        <td colspan="6" class="text-left" style="border:none; font-weight:bold;">PROVINSI</td>
+        <td style="border:none;">:</td>
+        <td colspan="<?php echo $n_kolom - 7; ?>" class="text-left" style="border:none;">JAWA BARAT</td>
+    </tr>
     <?php if ($total_cetak > 1): ?>
     <tr><td colspan="<?php echo $n_kolom; ?>" style="text-align:center; font-weight:normal;">Halaman <?php echo $idx_cetak + 1; ?> dari <?php echo $total_cetak; ?> kecamatan.</td></tr>
     <?php endif; ?>
@@ -60,16 +76,17 @@ foreach ($cetak as $idx_cetak => $unit):
             <?php if ($jenjang === 'kabupaten'): ?>
             <th rowspan="3">DESA</th>
             <?php endif; ?>
-            <th rowspan="3">DUSUN/LINGK</th>
-            <th rowspan="3">RW</th>
-            <th rowspan="3">RT</th>
-            <th rowspan="3">DASA WISMA</th>
+            <th colspan="4">JUMLAH</th>
             <th colspan="4">JUMLAH IBU</th>
             <th colspan="6">JUMLAH BAYI</th>
-            <th colspan="2">JML BALITA MENINGGAL</th>
+            <th colspan="2" rowspan="2">JML BALITA MENINGGAL</th>
             <th rowspan="3">KETERANGAN</th>
         </tr>
         <tr>
+            <th rowspan="2">DUSUN/LINGK</th>
+            <th rowspan="2">RW</th>
+            <th rowspan="2">RT</th>
+            <th rowspan="2">DASA WISMA</th>
             <th rowspan="2">HAMIL</th>
             <th rowspan="2">MELAHIRKAN</th>
             <th rowspan="2">NIFAS</th>
@@ -77,12 +94,11 @@ foreach ($cetak as $idx_cetak => $unit):
             <th colspan="2">LAHIR</th>
             <th colspan="2">AKTE KELAHIRAN</th>
             <th colspan="2">MENINGGAL</th>
-            <th rowspan="2">L</th>
-            <th rowspan="2">P</th>
         </tr>
         <tr>
             <th>L</th><th>P</th>
             <th>ADA</th><th>TIDAK ADA</th>
+            <th>L</th><th>P</th>
             <th>L</th><th>P</th>
         </tr>
         <tr>

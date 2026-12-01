@@ -32,27 +32,26 @@ foreach ($cetak as $idx_cetak => $unit):
     $rekap_kecamatan = $unit['rows'];
 ?>
     <table style="border: none; margin-bottom: 15px;<?php echo $idx_cetak > 0 ? ' page-break-before: always;' : ''; ?>">
-        <tr><th colspan="<?php echo $n_kolom; ?>" style="border: none; font-size: 14pt;">REKAPITULASI CATATAN DATA DAN KEGIATAN WARGA TP PKK</th></tr>
-        <tr><th colspan="<?php echo $n_kolom; ?>" style="border: none; font-size: 12pt;"><?php echo $jenjang === 'kabupaten' ? 'KABUPATEN BANDUNG' : 'KECAMATAN'; ?> TAHUN <?php echo $tahun; ?></th></tr>
+        <tr><th colspan="<?php echo $n_kolom; ?>" style="border: none; font-size: 14pt;">CATATAN DATA DAN KEGIATAN WARGA</th></tr>
+        <tr><th colspan="<?php echo $n_kolom; ?>" style="border: none; font-size: 12pt;">TP PKK KECAMATAN <?php echo $jenjang === 'kabupaten' ? 'SE-KABUPATEN BANDUNG' : htmlspecialchars(strtoupper($info_kec ? $info_kec->Nama_Kecamatan : '-')); ?> TAHUN <?php echo $tahun; ?></th></tr>
         <?php if ($jenjang === 'kabupaten'): ?>
         <tr><th colspan="<?php echo $n_kolom; ?>" style="border: none; font-size: 11pt; font-weight: normal; text-align: center;">Rekapitulasi <?php echo count($rekap_kecamatan); ?> kecamatan se-Kabupaten Bandung.</th></tr>
         <?php endif; ?>
         <tr><td colspan="<?php echo $n_kolom; ?>" style="border: none;"></td></tr>
         <tr>
-            <td colspan="4" style="border: none; font-weight: bold; text-align: left;">TP PKK KECAMATAN</td>
+            <td colspan="6" style="border: none; font-weight: bold; text-align: left;">KECAMATAN</td>
             <td style="border: none;">:</td>
-            <td colspan="10" style="border: none; text-align: left;"><?php echo $jenjang === 'kabupaten' ? 'SE-KABUPATEN BANDUNG' : htmlspecialchars($info_kec ? strtoupper($info_kec->Nama_Kecamatan) : '-'); ?></td>
-            <td colspan="3" style="border: none; font-weight: bold; text-align: left;">KAB/KOTA</td>
-            <td style="border: none;">:</td>
-            <td colspan="<?php echo $n_kolom - 19; ?>" style="border: none; text-align: left;">KABUPATEN BANDUNG</td>
+            <td colspan="<?php echo $n_kolom - 7; ?>" style="border: none; text-align: left;"><?php echo $jenjang === 'kabupaten' ? 'SE-KABUPATEN BANDUNG' : htmlspecialchars(strtoupper($info_kec ? $info_kec->Nama_Kecamatan : '-')); ?></td>
         </tr>
         <tr>
-            <td colspan="4" style="border: none; font-weight: bold; text-align: left;">PROVINSI</td>
+            <td colspan="6" style="border: none; font-weight: bold; text-align: left;">KAB/KOTA</td>
             <td style="border: none;">:</td>
-            <td colspan="10" style="border: none; text-align: left;">JAWA BARAT</td>
-            <td colspan="3" style="border: none; font-weight: bold; text-align: left;">TAHUN</td>
+            <td colspan="<?php echo $n_kolom - 7; ?>" style="border: none; text-align: left;">KABUPATEN BANDUNG</td>
+        </tr>
+        <tr>
+            <td colspan="6" style="border: none; font-weight: bold; text-align: left;">PROVINSI</td>
             <td style="border: none;">:</td>
-            <td colspan="<?php echo $n_kolom - 19; ?>" style="border: none; text-align: left;"><?php echo $tahun; ?></td>
+            <td colspan="<?php echo $n_kolom - 7; ?>" style="border: none; text-align: left;">JAWA BARAT</td>
         </tr>
         <?php if (!empty($all_tahun)): ?>
         <tr><th colspan="<?php echo $n_kolom; ?>" style="border: none; font-size: 10pt; font-weight: normal; text-align: center;">Setiap desa memakai gabungan snapshot tahun terakhir tiap dusun.</th></tr>
@@ -66,16 +65,16 @@ foreach ($cetak as $idx_cetak => $unit):
     <table>
         <thead>
             <tr>
-                <th rowspan="3">NO</th><th rowspan="3"><?php echo $jenjang === 'kabupaten' ? 'NAMA TP PKK KECAMATAN' : 'NAMA TP PKK DESA / KELURAHAN'; ?></th><?php if ($jenjang === 'kabupaten'): ?><th rowspan="3">JUMLAH KEL. PKK DESA</th><?php endif; ?><th rowspan="3">JUMLAH KEL. PKK DUSUN / LINGK.</th>
+                <th rowspan="3">NO</th><th rowspan="3"><?php echo $jenjang === 'kabupaten' ? 'NAMA KECAMATAN' : 'NAMA DESA / KELURAHAN'; ?></th><?php if ($jenjang === 'kabupaten'): ?><th rowspan="3">JUML DESA</th><?php endif; ?><th rowspan="3">JUML DUSUN / LINGKUNGAN</th>
                 <th rowspan="3">JUML RW</th><th rowspan="3">JUML RT</th><th rowspan="3">JUML DASAWISMA</th><th rowspan="3">JUML KRT</th><th rowspan="3">JUML KK</th>
                 <th colspan="11">JUMLAH ANGGOTA KELUARGA</th><th colspan="4">KRITERIA RUMAH</th><th colspan="4">SUMBER AIR KELUARGA</th>
-                <th rowspan="3">JUMLAH SARANA MCK</th><th colspan="2">MAKANAN POKOK</th><th colspan="4">WARGA MENGIKUTI KEGIATAN</th><th rowspan="3">KETERANGAN</th>
+                <th rowspan="3">JUMLAH SARANA MCK</th><th colspan="2">MAKANAN POKOK</th><th rowspan="3">UP2K</th><th colspan="3">WARGA MENGIKUTI KEGIATAN</th><th rowspan="3">KETERANGAN</th>
             </tr>
             <tr>
                 <th colspan="2">TOTAL</th><th colspan="2">BALITA</th><th rowspan="2">PUS</th><th rowspan="2">WUS</th><th rowspan="2">IBU HAMIL</th><th rowspan="2">IBU MENYUSUI</th><th rowspan="2">LANSIA</th><th colspan="2">3 BUTA</th>
                 <th rowspan="2">SEHAT LAYAK HUNI</th><th rowspan="2">TIDAK SEHAT LAYAK HUNI</th><th rowspan="2">MEMILIKI TMP. PEMB. SAMPAH</th><th rowspan="2">MEMILIKI SPAL DAN PENYERAPAN AIR</th>
                 <th rowspan="2">PDAM</th><th rowspan="2">SUMUR</th><th rowspan="2">SUNGAI</th><th rowspan="2">DLL</th>
-                <th rowspan="2">BERAS</th><th rowspan="2">NON BERAS</th><th rowspan="2">UP2K</th><th rowspan="2">PEMANFAATAN TANAH PEKARANGAN</th><th rowspan="2">INDUSTRI RUMAH TANGGA</th><th rowspan="2">KESEHATAN LINGKUNGAN</th>
+                <th rowspan="2">BERAS</th><th rowspan="2">NON BERAS</th><th rowspan="2">PEMANFAATAN TANAH PEKARANGAN</th><th rowspan="2">INDUSTRI RUMAH TANGGA</th><th rowspan="2">KESEHATAN LINGKUNGAN</th>
             </tr>
             <tr><th>L</th><th>P</th><th>L</th><th>P</th><th>L</th><th>P</th></tr>
             <tr style="background-color: #eee;"><?php for ($c=1; $c<=$n_kolom; $c++) echo "<th>$c</th>"; ?></tr>

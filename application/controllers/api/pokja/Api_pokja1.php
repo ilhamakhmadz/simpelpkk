@@ -37,9 +37,25 @@ class Api_pokja1 extends Admin_Controller
         $data = $this->pokja1_model->datatables_kecamatan(5);
         echo $data;
     }
+
+    /**
+     * AJAX endpoint untuk detail program satu record.
+     */
+    public function detail($id = null)
+    {
+        if (!$id) {
+            echo json_encode(null);
+            return;
+        }
+        $row = $this->pokja1_model->get_by_id((int)$id);
+        echo json_encode($row);
+    }
+
     public function add()
     {
         if ($this->input->method('post')) {
+            // Map jml_kader to kader_pkbn (format-compatible), zero out legacy
+            $jml_kader = (int) $this->input->post('jml_kader');
             $id_pokja1 = $this->pokja1_model->add(array(
                 'level' => $this->input->post('level'),
                 'kode_kecamatan' => $this->input->post('kode_kecamatan'),
@@ -47,9 +63,9 @@ class Api_pokja1 extends Admin_Controller
                 'dusun' => $this->input->post('kd_dusun'),
                 'rw' => $this->input->post('kd_rw'),
                 'rt' => $this->input->post('kd_rt'),
-                'kader_pkdrt' => $this->input->post('kader_pkdrt'),
-                'kader_pkbn' => $this->input->post('kader_pkbn'),
-                'kader_polaasuh' => $this->input->post('kader_polaasuh'),
+                'kader_pkdrt' => 0,
+                'kader_pkbn' => $jml_kader,
+                'kader_polaasuh' => 0,
                 'pkbn_klpsimulasi' => $this->input->post('pkbn_klpsimulasi'),
                 'pkbn_angg' => $this->input->post('pkbn_angg'),
                 'pkdrt_klpsimulasi' => $this->input->post('pkdrt_klpsimulasi'),
@@ -113,10 +129,12 @@ class Api_pokja1 extends Admin_Controller
     public function edit($id)
     {
         if ($this->input->method('post')) {
+            // Map jml_kader to kader_pkbn (format-compatible), zero out legacy
+            $jml_kader = (int) $this->input->post('jml_kader');
             $id_aparatur_desa = $this->pokja1_model->edit($id, array(
-                'kader_pkdrt' => $this->input->post('kader_pkdrt'),
-                'kader_pkbn' => $this->input->post('kader_pkbn'),
-                'kader_polaasuh' => $this->input->post('kader_polaasuh'),
+                'kader_pkdrt' => 0,
+                'kader_pkbn' => $jml_kader,
+                'kader_polaasuh' => 0,
                 'pkbn_klpsimulasi' => $this->input->post('pkbn_klpsimulasi'),
                 'pkbn_angg' => $this->input->post('pkbn_angg'),
                 'pkdrt_klpsimulasi' => $this->input->post('pkdrt_klpsimulasi'),

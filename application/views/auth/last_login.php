@@ -125,7 +125,12 @@ document.addEventListener('DOMContentLoaded', function() {
     // Initialize DataTables with search
     if (typeof $ !== 'undefined' && $.fn.DataTable) {
         var table = $('#kt_table_last_login').DataTable({
+            paging: true,
             pageLength: 25,
+            lengthMenu: [10, 25, 50, 100],
+            // 'l' = pilihan jumlah data, 't' = tabel, 'i' = info, 'p' = pagination.
+            // 'f' (filter bawaan) sengaja tidak dipakai karena sudah ada kotak pencarian kustom.
+            dom: "<'row'<'col-sm-12 col-md-6'l>><'row'<'col-sm-12'tr>><'row'<'col-sm-12 col-md-5'i><'col-sm-12 col-md-7'p>>",
             order: [[4, 'desc']],
             language: {
                 search: 'Cari:',
@@ -135,6 +140,8 @@ document.addEventListener('DOMContentLoaded', function() {
                 zeroRecords: 'Tidak ada data yang cocok',
                 lengthMenu: 'Tampilkan _MENU_ data',
                 paginate: {
+                    first: 'Awal',
+                    last: 'Akhir',
                     previous: 'Sebelumnya',
                     next: 'Berikutnya'
                 }

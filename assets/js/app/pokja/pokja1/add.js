@@ -1,6 +1,8 @@
 $(document).ready(function() {
-    $("#alamat").summernote();
-    $("#keterangan").summernote();
+    // keterangan hidden sesuai format, skip summernote
+    if ($('#keterangan').closest('[style*="display:none"]').length === 0) {
+        $("#keterangan").summernote();
+    }
     var e_kec = document.getElementById("div-kec");
     var e_desa = document.getElementById("div-desa");
     var e_dusun = document.getElementById("div-dusun");
@@ -78,6 +80,13 @@ $(document).ready(function() {
     });
 
 
+
+    // Auto-set kader fields from jml_kader
+    $('#jml_kader').on('change', function() {
+        $('#kader_pkbn').val($(this).val());
+        $('#kader_pkdrt').val(0);
+        $('#kader_polaasuh').val(0);
+    });
 
     $('select[name=kd_kec]').on('change', function() {
         $('select[name=kd_desa]').empty();
@@ -508,7 +517,8 @@ $("#form_add").validate({
         formInput.append('kelompok_keagamaan', $('#kelompok_keagamaan').val());
         formInput.append('kelompok_jimpitan', $('#kelompok_jimpitan').val());
         formInput.append('kelompok_arisan', $('#kelompok_arisan').val());
-        formInput.append('keterangan', $('#keterangan').val());
+        formInput.append('keterangan', $('#keterangan').val() || '');
+        formInput.append('jml_kader', $('#jml_kader').val());
 
         $.ajax({
             url: site_url + "api/pokja/Api_pokja1/add",

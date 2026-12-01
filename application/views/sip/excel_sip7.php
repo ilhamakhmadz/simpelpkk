@@ -40,7 +40,7 @@ foreach ($cetak as $idx_cetak => $unit):
             <th colspan="33" style="border: none; font-size: 14pt; font-weight: bold; text-align: center;">CATATAN DATA DAN KEGIATAN WARGA TP PKK</th>
         </tr>
         <tr>
-            <th colspan="33" style="border: none; font-size: 12pt; font-weight: bold; text-align: center;"><?php echo htmlspecialchars(strtoupper($label_desa) . ' - ' . strtoupper($label_periode)); ?></th>
+            <th colspan="33" style="border: none; font-size: 12pt; font-weight: bold; text-align: center;">DESA/KELURAHAN <?php echo htmlspecialchars(strtoupper($label_desa)); ?> TAHUN <?php echo htmlspecialchars(strtoupper($label_periode)); ?></th>
         </tr>
         <?php if (!empty($all_tahun)): ?>
         <tr>
@@ -49,25 +49,24 @@ foreach ($cetak as $idx_cetak => $unit):
         <?php endif; ?>
         <tr><td colspan="33" style="border: none;"></td></tr>
         <tr>
-            <td colspan="4" style="border: none; font-weight: bold; text-align: left;">TP PKK DESA/KEL</td>
+            <td colspan="6" style="border: none; font-weight: bold; text-align: left;">TP PKK DESA/KEL</td>
             <td colspan="1" style="border: none;">:</td>
-            <td colspan="10" style="border: none; text-align: left;"><?php echo htmlspecialchars($label_desa); ?></td>
-            <td colspan="3" style="border: none; font-weight: bold; text-align: left;">KAB/KOTA</td>
-            <td colspan="1" style="border: none;">:</td>
-            <td colspan="14" style="border: none; text-align: left;">KABUPATEN BANDUNG</td>
+            <td colspan="26" style="border: none; text-align: left;"><?php echo htmlspecialchars($label_desa); ?></td>
         </tr>
         <tr>
-            <td colspan="4" style="border: none; font-weight: bold; text-align: left;">KECAMATAN</td>
+            <td colspan="6" style="border: none; font-weight: bold; text-align: left;">KECAMATAN</td>
             <td colspan="1" style="border: none;">:</td>
-            <td colspan="10" style="border: none; text-align: left;"><?php echo htmlspecialchars($label_kec); ?></td>
-            <td colspan="3" style="border: none; font-weight: bold; text-align: left;">PROVINSI</td>
-            <td colspan="1" style="border: none;">:</td>
-            <td colspan="14" style="border: none; text-align: left;">JAWA BARAT</td>
+            <td colspan="26" style="border: none; text-align: left;"><?php echo htmlspecialchars($label_kec); ?></td>
         </tr>
         <tr>
-            <td colspan="4" style="border: none; font-weight: bold; text-align: left;">DUSUN/LINGKUNGAN</td>
+            <td colspan="6" style="border: none; font-weight: bold; text-align: left;">KAB/KOTA</td>
             <td colspan="1" style="border: none;">:</td>
-            <td colspan="28" style="border: none; text-align: left;"><?php echo htmlspecialchars($label_dusun); ?></td>
+            <td colspan="26" style="border: none; text-align: left;">KABUPATEN BANDUNG</td>
+        </tr>
+        <tr>
+            <td colspan="6" style="border: none; font-weight: bold; text-align: left;">PROVINSI</td>
+            <td colspan="1" style="border: none;">:</td>
+            <td colspan="26" style="border: none; text-align: left;">JAWA BARAT</td>
         </tr>
         <?php if ($total_cetak > 1): ?>
         <tr><th colspan="33" style="border: none; font-size: 10pt; font-weight: normal; text-align: center;">Halaman <?php echo $idx_cetak + 1; ?> dari <?php echo $total_cetak; ?> desa.</th></tr>
@@ -90,7 +89,8 @@ foreach ($cetak as $idx_cetak => $unit):
                 <th colspan="4">SUMBER AIR KELUARGA</th>
                 <th rowspan="3">JUMLAH SARANA MCK</th>
                 <th colspan="2">MAKANAN POKOK</th>
-                <th colspan="4">WARGA MENGIKUTI KEGIATAN</th>
+                <th rowspan="3">UP2K</th>
+                <th colspan="3">WARGA MENGIKUTI KEGIATAN</th>
                 <th rowspan="3">KETERANGAN</th>
             </tr>
             <tr>
@@ -112,7 +112,6 @@ foreach ($cetak as $idx_cetak => $unit):
                 <th rowspan="2">DLL</th>
                 <th rowspan="2">BERAS</th>
                 <th rowspan="2">NON BERAS</th>
-                <th rowspan="2">UP2K</th>
                 <th rowspan="2">PEMANFAATAN TANAH PEKARANGAN</th>
                 <th rowspan="2">INDUSTRI RUMAH TANGGA</th>
                 <th rowspan="2">KESEHATAN LINGKUNGAN</th>

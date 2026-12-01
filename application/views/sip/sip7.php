@@ -60,6 +60,7 @@
                         </div>
                     <?php endif; ?>
 
+                    <?php if ($user_level > 2): ?>
                     <?php if ($can_pick_desa): ?>
                         <div class="col-lg-3 col-md-6">
                             <label class="fs-6 fw-bold text-gray-700 mb-2">Desa / Kelurahan</label>
@@ -79,7 +80,9 @@
                             <input type="text" class="form-control form-control-solid fw-bold" value="<?php echo htmlspecialchars($info_desa ? $info_desa->Nama_Desa : '-'); ?>" readonly />
                         </div>
                     <?php endif; ?>
+                    <?php endif; ?>
 
+                    <?php if ($user_level > 3): ?>
                     <div class="col-lg-2 col-md-6">
                         <label class="fs-6 fw-bold text-gray-700 mb-2">Dusun / Lingkungan</label>
                         <?php if ($can_pick_dusun): ?>
@@ -95,6 +98,7 @@
                             <input type="text" class="form-control form-control-solid fw-bold" value="<?php echo htmlspecialchars($selected_dusun !== '' ? $selected_dusun : 'Semua Dusun / Lingkungan'); ?>" readonly />
                         <?php endif; ?>
                     </div>
+                    <?php endif; ?>
 
                     <div class="col-lg-2 col-md-6">
                         <label class="fs-6 fw-bold text-gray-700 mb-2">Tahun</label>
@@ -384,7 +388,8 @@
                                 <th colspan="4">SUMBER AIR KELUARGA</th>
                                 <th rowspan="3">SARANA MCK</th>
                                 <th colspan="2">MAKANAN POKOK</th>
-                                <th colspan="4">WARGA MENGIKUTI KEGIATAN</th>
+                                <th rowspan="3">UP2K</th>
+                                <th colspan="3">WARGA MENGIKUTI KEGIATAN</th>
                                 <th rowspan="3" style="min-width: 100px;">KETERANGAN</th>
                             </tr>
                             <tr>
@@ -406,7 +411,6 @@
                                 <th rowspan="2">DLL</th>
                                 <th rowspan="2">BERAS</th>
                                 <th rowspan="2">NON BERAS</th>
-                                <th rowspan="2">UP2K</th>
                                 <th rowspan="2">PEMANFAATAN TANAH</th>
                                 <th rowspan="2">INDUSTRI RUMAH TANGGA</th>
                                 <th rowspan="2">KESLING</th>

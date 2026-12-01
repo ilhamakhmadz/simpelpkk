@@ -210,7 +210,9 @@ $config['navigation'] = array(
             ),
             'last_login' => array(
                 'uri' => 'auth/user/last_login',
-                'title' => 'Last Login'
+                'title' => 'Last Login',
+                // Hanya tampil untuk level 1 (Super Admin) & 2 (Kabupaten)
+                'levels' => array(1, 2)
             ),
             'rules' => array(
                 'uri' => 'acl/rule',
