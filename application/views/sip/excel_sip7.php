@@ -14,18 +14,44 @@ header("Content-Type: application/vnd.ms-excel; charset=utf-8");
     </style>
 </head>
 <body>
-    <table style="border: none; margin-bottom: 15px;">
+<?php
+// Tiap desa dicetak pada halaman sendiri saat filter "Semua Desa" dipilih.
+$cetak = !empty($cetak_units) ? $cetak_units : array(array(
+    'label_desa'    => $label_desa,
+    'label_kec'     => $label_kec,
+    'label_dusun'   => $label_dusun,
+    'label_periode' => $label_periode,
+    'show_col_desa' => !empty($show_col_desa),
+    'show_col_kec'  => !empty($show_col_kec),
+    'rows'          => !empty($catatan_warga) ? $catatan_warga : array()
+));
+$total_cetak = count($cetak);
+foreach ($cetak as $idx_cetak => $unit):
+    $label_desa    = $unit['label_desa'];
+    $label_kec     = $unit['label_kec'];
+    $label_dusun   = $unit['label_dusun'];
+    $label_periode = $unit['label_periode'];
+    $show_col_desa = $unit['show_col_desa'];
+    $show_col_kec  = $unit['show_col_kec'];
+    $catatan_warga = $unit['rows'];
+?>
+    <table style="border: none; margin-bottom: 15px;<?php echo $idx_cetak > 0 ? ' page-break-before: always;' : ''; ?>">
         <tr>
             <th colspan="33" style="border: none; font-size: 14pt; font-weight: bold; text-align: center;">CATATAN DATA DAN KEGIATAN WARGA TP PKK</th>
         </tr>
         <tr>
-            <th colspan="33" style="border: none; font-size: 12pt; font-weight: bold; text-align: center;">DESA/KELURAHAN TAHUN <?php echo $tahun; ?></th>
+            <th colspan="33" style="border: none; font-size: 12pt; font-weight: bold; text-align: center;"><?php echo htmlspecialchars(strtoupper($label_desa) . ' - ' . strtoupper($label_periode)); ?></th>
         </tr>
+        <?php if (!empty($all_tahun)): ?>
+        <tr>
+            <th colspan="33" style="border: none; font-size: 10pt; font-weight: normal; text-align: center;">Setiap baris memakai snapshot tahun terakhir dusun tersebut, tanda [...] menunjukkan tahun sumber data.</th>
+        </tr>
+        <?php endif; ?>
         <tr><td colspan="33" style="border: none;"></td></tr>
         <tr>
             <td colspan="4" style="border: none; font-weight: bold; text-align: left;">TP PKK DESA/KEL</td>
             <td colspan="1" style="border: none;">:</td>
-            <td colspan="10" style="border: none; text-align: left;"><?php echo htmlspecialchars($info_desa ? strtoupper($info_desa->Nama_Desa) : ''); ?></td>
+            <td colspan="10" style="border: none; text-align: left;"><?php echo htmlspecialchars($label_desa); ?></td>
             <td colspan="3" style="border: none; font-weight: bold; text-align: left;">KAB/KOTA</td>
             <td colspan="1" style="border: none;">:</td>
             <td colspan="14" style="border: none; text-align: left;">KABUPATEN BANDUNG</td>
@@ -33,11 +59,19 @@ header("Content-Type: application/vnd.ms-excel; charset=utf-8");
         <tr>
             <td colspan="4" style="border: none; font-weight: bold; text-align: left;">KECAMATAN</td>
             <td colspan="1" style="border: none;">:</td>
-            <td colspan="10" style="border: none; text-align: left;"><?php echo htmlspecialchars($info_kec ? strtoupper($info_kec->Nama_Kecamatan) : ''); ?></td>
+            <td colspan="10" style="border: none; text-align: left;"><?php echo htmlspecialchars($label_kec); ?></td>
             <td colspan="3" style="border: none; font-weight: bold; text-align: left;">PROVINSI</td>
             <td colspan="1" style="border: none;">:</td>
             <td colspan="14" style="border: none; text-align: left;">JAWA BARAT</td>
         </tr>
+        <tr>
+            <td colspan="4" style="border: none; font-weight: bold; text-align: left;">DUSUN/LINGKUNGAN</td>
+            <td colspan="1" style="border: none;">:</td>
+            <td colspan="28" style="border: none; text-align: left;"><?php echo htmlspecialchars($label_dusun); ?></td>
+        </tr>
+        <?php if ($total_cetak > 1): ?>
+        <tr><th colspan="33" style="border: none; font-size: 10pt; font-weight: normal; text-align: center;">Halaman <?php echo $idx_cetak + 1; ?> dari <?php echo $total_cetak; ?> desa.</th></tr>
+        <?php endif; ?>
         <tr><td colspan="33" style="border: none;"></td></tr>
     </table>
 
@@ -45,7 +79,7 @@ header("Content-Type: application/vnd.ms-excel; charset=utf-8");
         <thead>
             <tr>
                 <th rowspan="3">NO</th>
-                <th rowspan="3">DESA / KELURAHAN</th>
+                <th rowspan="3">NAMA DUSUN / LINGKUNGAN</th>
                 <th rowspan="3">JUML RW</th>
                 <th rowspan="3">JUML RT</th>
                 <th rowspan="3">JUML DASAWISMA</th>
@@ -141,7 +175,15 @@ header("Content-Type: application/vnd.ms-excel; charset=utf-8");
             ?>
                 <tr>
                     <td><?php echo $no++; ?></td>
-                    <td style="text-align: left; font-weight: bold;"><?php echo htmlspecialchars($item->Nama_Desa ? $item->Nama_Desa : ($info_desa ? $info_desa->Nama_Desa : '-')); ?></td>
+                    <td style="text-align: left; font-weight: bold;"><?php
+                        $nama_baris = !empty($item->nama_dusun) ? $item->nama_dusun : (!empty($item->Nama_Desa) ? $item->Nama_Desa : '-');
+                        $tambahan = array();
+                        if (!empty($show_col_desa) && !empty($item->Nama_Desa)) { $tambahan[] = $item->Nama_Desa; }
+                        if (!empty($show_col_kec) && !empty($item->Nama_Kecamatan)) { $tambahan[] = $item->Nama_Kecamatan; }
+                        if ($tambahan) { $nama_baris .= ' (' . implode(', ', $tambahan) . ')'; }
+                        if (!empty($all_tahun) && !empty($item->tahun)) { $nama_baris .= ' [' . $item->tahun . ']'; }
+                        echo htmlspecialchars($nama_baris);
+                    ?></td>
                     <td><?php echo $item->jml_rw; ?></td>
                     <td><?php echo $item->jml_rt; ?></td>
                     <td><?php echo $item->jml_dasawisma; ?></td>
@@ -219,5 +261,6 @@ header("Content-Type: application/vnd.ms-excel; charset=utf-8");
         </tbody>
         <?php endif; ?>
     </table>
+<?php endforeach; ?>
 </body>
 </html>

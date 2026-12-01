@@ -62,3 +62,10 @@ vendor
 # Project specifics #
 ######################
 # Any ignored files specific to the project should goes here #
+
+# Dump database hasil backup/merge, ukurannya ratusan MB
+/backup_pkk_*.sql
+/pkk_2023_dump_*.sql
+
+# Skrip bantu sementara
+/scratch/

@@ -20,8 +20,28 @@
     </style>
 </head>
 <body>
+<?php
+// Satu halaman rekap per kecamatan saat "Semua Kecamatan" dipilih dari halaman Catatan.
+$cetak = !empty($cetak_units) ? $cetak_units : array(array(
+    'nama_kecamatan' => $info_kec ? $info_kec->Nama_Kecamatan : '',
+    'nama_bulan'     => isset($nama_bulan) ? $nama_bulan : '',
+    'tahun'          => $tahun,
+    'rows'           => !empty($rekap_kecamatan) ? $rekap_kecamatan : array()
+));
+$total_cetak = count($cetak);
+foreach ($cetak as $idx_cetak => $unit):
+    $info_kec = (object) array('Nama_Kecamatan' => $unit['nama_kecamatan']);
+    $tahun = $unit['tahun'];
+    $rekap_kecamatan = $unit['rows'];
+?>
     <div class="header-title">REKAPITULASI CATATAN DATA DAN KEGIATAN WARGA TP PKK</div>
     <div class="header-subtitle">KECAMATAN TAHUN <?php echo $tahun; ?></div>
+    <?php if (!empty($all_tahun)): ?>
+    <div style="text-align: center; font-size: 8pt; margin: -8px 0 10px;">Setiap desa memakai gabungan snapshot tahun terakhir tiap dusun.</div>
+    <?php endif; ?>
+    <?php if ($total_cetak > 1): ?>
+    <div style="text-align: center; font-size: 8pt; margin: -8px 0 10px;">Halaman <?php echo $idx_cetak + 1; ?> dari <?php echo $total_cetak; ?> kecamatan.</div>
+    <?php endif; ?>
 
     <table class="meta-table">
         <tr>
@@ -143,5 +163,11 @@
             <tr><td colspan="35" style="padding: 15px;">Tidak ada data.</td></tr></tbody>
         <?php endif; ?>
     </table>
+<?php
+    if ($idx_cetak < $total_cetak - 1) {
+        echo '<div style="page-break-after: always;"></div>';
+    }
+endforeach;
+?>
 </body>
 </html>

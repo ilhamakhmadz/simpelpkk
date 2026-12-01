@@ -13,64 +13,377 @@ class Sip extends Admin_Controller
     }
 
     /**
+     * Resolve wilayah kerja user + filter yang dipilih pada halaman catatan.
+     *
+     * Kabupaten/Provinsi (1,2) : bebas pilih kecamatan -> desa -> dusun
+     * Kecamatan   (3)         : kecamatan terkunci, bebas pilih desa -> dusun
+     * Desa        (4)         : kecamatan & desa terkunci, bebas pilih dusun
+     * Dusun/RW/RT (5,6,7)     : mengikuti wilayah session user
+     *
+     * @param bool $with_bulan
+     * @return array
+     */
+    private function resolve_scope($with_bulan = TRUE)
+    {
+        $level         = (int) $this->session->userdata('level_id');
+        $session_kec   = $this->session->userdata('kec_id');
+        $session_desa  = $this->session->userdata('desa_id');
+        $session_dusun = $this->session->userdata('dusun_id');
+
+        $scope = array(
+            'user_level'         => $level,
+            'selected_bulan'     => intval(date('m')),
+            'selected_tahun'     => intval(date('Y')),
+            'selected_kec'       => '',
+            'selected_desa'      => '',
+            'selected_dusun_id'  => '',
+            'selected_dusun'     => '',
+            'kecamatan_list'     => array(),
+            'desa_list'          => array(),
+            'dusun_list'         => array(),
+            'info_kec'           => null,
+            'info_desa'          => null,
+            'can_pick_kec'       => ($level <= 2),
+            'can_pick_desa'      => ($level <= 3),
+            'can_pick_dusun'     => ($level <= 4 || empty($session_dusun)),
+            // nilai '0' pada dropdown berarti "Semua ..."
+            'all_kec'            => FALSE,
+            'all_desa'           => FALSE,
+            'all_bulan'          => FALSE,
+            'all_tahun'          => FALSE,
+        );
+
+        // ---- Bulan ----
+        if ($with_bulan) {
+            $bulan = trim((string) $this->input->get_post('bulan'));
+            if ($bulan === '0') {
+                $scope['all_bulan'] = TRUE;
+                $scope['selected_bulan'] = 0;
+            } elseif ($bulan !== '' && (int) $bulan >= 1 && (int) $bulan <= 12) {
+                $scope['selected_bulan'] = (int) $bulan;
+            }
+        }
+
+        // ---- Tahun ----
+        $tahun = trim((string) $this->input->get_post('tahun'));
+        if ($tahun === '0') {
+            $scope['all_tahun'] = TRUE;
+            $scope['selected_tahun'] = 0;
+        } elseif ($tahun !== '' && ctype_digit($tahun)) {
+            $scope['selected_tahun'] = (int) $tahun;
+        }
+
+        // ---- Kecamatan ----
+        if ($scope['can_pick_kec']) {
+            $scope['kecamatan_list'] = $this->sip_model->get_all_kecamatan();
+            $kec = trim((string) $this->input->get_post('kec_id'));
+            $valid = array();
+            foreach ($scope['kecamatan_list'] as $row) {
+                $valid[] = $row->Kd_Kec;
+            }
+            if ($kec === '0') {
+                $scope['all_kec'] = TRUE;
+            } elseif ($kec !== '' && in_array($kec, $valid, TRUE)) {
+                $scope['selected_kec'] = $kec;
+            } else {
+                $scope['selected_kec'] = isset($valid[0]) ? $valid[0] : '';
+            }
+        } else {
+            $scope['selected_kec'] = $session_kec;
+        }
+
+        // ---- Desa ----
+        if ($scope['can_pick_desa']) {
+            $scope['desa_list'] = $this->sip_model->get_desa_scope($scope['selected_kec']);
+            $desa = trim((string) $this->input->get_post('desa_id'));
+            $valid = array();
+            foreach ($scope['desa_list'] as $row) {
+                $valid[] = $row->Kd_Desa;
+            }
+            if ($desa === '0') {
+                $scope['all_desa'] = TRUE;
+            } elseif ($desa !== '' && in_array($desa, $valid, TRUE)) {
+                $scope['selected_desa'] = $desa;
+            } else {
+                $scope['selected_desa'] = isset($valid[0]) ? $valid[0] : '';
+            }
+        } else {
+            $scope['selected_desa'] = $session_desa;
+        }
+
+        // ---- Dusun / Lingkungan ----
+        $scope['dusun_list'] = $this->sip_model->get_dusun_scope($scope['selected_kec'], $scope['selected_desa']);
+        $valid_dusun = array();
+        foreach ($scope['dusun_list'] as $row) {
+            $valid_dusun[] = $row->id;
+        }
+        if ($scope['can_pick_dusun']) {
+            $dusun_id = trim((string) $this->input->get_post('dusun_id'));
+            $scope['selected_dusun_id'] = ($dusun_id !== '' && $dusun_id !== '0' && in_array($dusun_id, $valid_dusun)) ? $dusun_id : '';
+        } else {
+            $scope['selected_dusun_id'] = in_array($session_dusun, $valid_dusun) ? $session_dusun : '';
+        }
+        if (!empty($scope['selected_dusun_id'])) {
+            $dusun = $this->sip_model->get_dusun_by_id($scope['selected_dusun_id']);
+            if ($dusun) {
+                $scope['selected_dusun'] = trim($dusun->dusun);
+                // Nama dusun sering berulang antar desa, jadi kunci induk wilayahnya
+                if (empty($scope['selected_desa'])) {
+                    $scope['selected_desa'] = $dusun->Kd_Desa;
+                    $scope['all_desa'] = FALSE;
+                }
+                if (empty($scope['selected_kec'])) {
+                    $scope['selected_kec'] = $dusun->Kd_Kec;
+                    $scope['all_kec'] = FALSE;
+                }
+            }
+        }
+
+        // Daftar desa disusun ulang bila dusun barusan mengunci kecamatan
+        if ($scope['can_pick_desa'] && $scope['all_kec'] === FALSE) {
+            $scope['desa_list'] = $this->sip_model->get_desa_scope($scope['selected_kec']);
+        }
+
+        if (!empty($scope['selected_kec'])) {
+            $scope['info_kec'] = $this->db->get_where('master_kecamatan', array('Kd_Kec' => $scope['selected_kec']))->row();
+        }
+        if (!empty($scope['selected_desa'])) {
+            $scope['info_desa'] = $this->db->get_where('master_desa', array('Kd_Desa' => $scope['selected_desa']))->row();
+            if (!$scope['info_kec'] && !$scope['all_kec'] && !empty($scope['info_desa']->Kd_Kec)) {
+                $scope['selected_kec'] = $scope['info_desa']->Kd_Kec;
+                $scope['info_kec'] = $this->db->get_where('master_kecamatan', array('Kd_Kec' => $scope['selected_kec']))->row();
+            }
+        }
+
+        $this->tandai_scope_tampilan($scope, $with_bulan);
+
+        return $scope;
+    }
+
+    /**
+     * Lengkapi scope dengan label tampilan dan query string untuk tautan unduh/hapus.
+     */
+    private function tandai_scope_tampilan(&$scope, $with_bulan = TRUE)
+    {
+        $nama_bulan = array(
+            1 => 'Januari', 2 => 'Februari', 3 => 'Maret', 4 => 'April',
+            5 => 'Mei', 6 => 'Juni', 7 => 'Juli', 8 => 'Agustus',
+            9 => 'September', 10 => 'Oktober', 11 => 'November', 12 => 'Desember'
+        );
+
+        $scope['show_col_kec']  = $scope['all_kec'];
+        $scope['show_col_desa'] = $scope['all_desa'];
+        $scope['is_rekap_periode'] = $scope['all_bulan'] || $scope['all_tahun'];
+
+        $scope['label_kec']  = $scope['info_kec'] ? strtoupper($scope['info_kec']->Nama_Kecamatan) : 'SEMUA KECAMATAN';
+        $scope['label_desa'] = $scope['info_desa'] ? strtoupper($scope['info_desa']->Nama_Desa) : 'SEMUA DESA / KELURAHAN';
+        $scope['label_dusun'] = $scope['selected_dusun'] !== '' ? strtoupper($scope['selected_dusun']) : 'SEMUA DUSUN / LINGKUNGAN';
+
+        if (!$with_bulan) {
+            $scope['label_bulan'] = '';
+        } elseif ($scope['all_bulan']) {
+            $scope['label_bulan'] = 'Semua Bulan';
+        } else {
+            $scope['label_bulan'] = $nama_bulan[$scope['selected_bulan']];
+        }
+        $scope['label_tahun'] = $scope['all_tahun'] ? 'Semua Tahun' : $scope['selected_tahun'];
+        $scope['label_periode'] = trim($scope['label_bulan'] . ' ' . $scope['label_tahun']);
+
+        $scope['filter_qs'] = http_build_query(array(
+            'kec_id'   => $scope['all_kec'] ? '0' : $scope['selected_kec'],
+            'desa_id'  => $scope['all_desa'] ? '0' : $scope['selected_desa'],
+            'dusun_id' => $scope['selected_dusun_id'],
+            'bulan'    => $scope['all_bulan'] ? '0' : $scope['selected_bulan'],
+            'tahun'    => $scope['all_tahun'] ? '0' : $scope['selected_tahun'],
+        ));
+
+        $bagian = array();
+        if ($scope['all_kec']) {
+            $bagian[] = 'Semua_Kecamatan';
+        }
+        if ($scope['all_desa']) {
+            $bagian[] = 'Semua_Desa';
+        } elseif ($scope['info_desa']) {
+            $bagian[] = str_replace(' ', '_', $scope['info_desa']->Nama_Desa);
+        }
+        if ($scope['selected_dusun'] !== '') {
+            $bagian[] = str_replace(' ', '_', $scope['selected_dusun']);
+        }
+        $scope['nama_wilayah_file'] = $bagian ? implode('_', $bagian) : 'Tanpa_Wilayah';
+    }
+
+    /**
+     * Ambil baris data catatan sesuai scope. Bila ada filter periode "semua",
+     * hasil sudah berupa satu baris rekap per dusun.
+     *
+     * @param array $scope
+     * @param string $jenis 'ibu_bayi' | 'warga'
+     * @return array
+     */
+    private function ambil_data_catatan($scope, $jenis)
+    {
+        $s = array(
+            'kec_id'     => $scope['selected_kec'],
+            'desa_id'    => $scope['selected_desa'],
+            'nama_dusun' => $scope['selected_dusun'],
+            'bulan'      => $scope['selected_bulan'],
+            'tahun'      => $scope['selected_tahun'],
+        );
+
+        if ($jenis === 'ibu_bayi') {
+            return $this->sip_model->get_catatan_ibu_bayi_by_scope($s);
+        }
+
+        unset($s['bulan']);
+        return $this->sip_model->get_catatan_warga_by_scope($s);
+    }
+
+    /**
+     * Susun unit cetak mengikuti format resmi yang berlaku pada tiap jenjang:
+     *
+     * - Semua Kecamatan (kabupaten/super admin) : format REKAP TINGKAT KECAMATAN
+     *   (baris = desa), satu halaman per kecamatan.
+     * - Semua Desa (tingkat kecamatan)          : format DESA/KELURAHAN
+     *   (baris = dusun), satu halaman per desa.
+     * - Satu desa terpilih                       : format DESA/KELURAHAN satu halaman.
+     *
+     * Sumber baris tetap sama dengan yang ditampilkan di layar, jadi angka
+     * tampilan dan hasil cetak tidak berbeda.
+     *
+     * @param array  $data  hasil resolve_scope() (dilewati by reference)
+     * @param array  $rows  baris per dusun
+     * @param string $jenis 'ibu_bayi' | 'warga'
+     * @return void
+     */
+    private function siapkan_cetak(&$data, $rows, $jenis)
+    {
+        $units = array();
+
+        if (!empty($data['all_kec']) && !empty($data['all_desa'])) {
+            foreach ($this->sip_model->unit_cetak_kecamatan($rows, $jenis) as $u) {
+                $units[] = array(
+                    'nama_kecamatan' => !empty($u['nama_kecamatan']) ? strtoupper($u['nama_kecamatan']) : 'KECAMATAN TIDAK DIKENAL',
+                    'nama_bulan'     => $data['label_bulan'],
+                    'tahun'          => $data['label_tahun'],
+                    'rows'           => $u['rows']
+                );
+            }
+            if (!$units) {
+                $units[] = array(
+                    'nama_kecamatan' => 'SEMUA KECAMATAN',
+                    'nama_bulan'     => $data['label_bulan'],
+                    'tahun'          => $data['label_tahun'],
+                    'rows'           => array()
+                );
+            }
+
+            $data['cetak_format'] = 'kecamatan';
+            $data['cetak_units'] = $units;
+            return;
+        }
+
+        foreach ($this->sip_model->unit_cetak_desa($rows) as $u) {
+            $units[] = array(
+                'label_desa'     => !empty($u['nama_desa']) ? strtoupper($u['nama_desa']) : 'DESA TIDAK DIKENAL',
+                'label_kec'      => !empty($u['nama_kecamatan']) ? strtoupper($u['nama_kecamatan']) : $data['label_kec'],
+                'label_dusun'    => $data['label_dusun'],
+                'label_bulan'    => $data['label_bulan'],
+                'label_tahun'    => $data['label_tahun'],
+                'label_periode'  => $data['label_periode'],
+                // desa/kecamatan sudah tertulis pada kepala halaman tiap unit
+                'show_col_desa'  => FALSE,
+                'show_col_kec'   => FALSE,
+                'rows'           => $u['rows']
+            );
+        }
+        if (!$units) {
+            $units[] = array(
+                'label_desa'    => $data['label_desa'],
+                'label_kec'     => $data['label_kec'],
+                'label_dusun'   => $data['label_dusun'],
+                'label_bulan'   => $data['label_bulan'],
+                'label_tahun'   => $data['label_tahun'],
+                'label_periode' => $data['label_periode'],
+                'show_col_desa' => $data['show_col_desa'],
+                'show_col_kec'  => $data['show_col_kec'],
+                'rows'          => array()
+            );
+        }
+
+        $data['cetak_format'] = 'desa';
+        $data['cetak_units'] = $units;
+    }
+
+    /**
+     * Resolve scope untuk halaman rekapitulasi tingkat kecamatan.
+     * User kabupaten bebas pilih kecamatan, user kecamatan terkunci pada kecamatannya.
+     *
+     * @param bool $with_bulan
+     * @return array
+     */
+    private function resolve_rekap_scope($with_bulan = TRUE)
+    {
+        $level       = (int) $this->session->userdata('level_id');
+        $session_kec = $this->session->userdata('kec_id');
+
+        $scope = array(
+            'user_level'     => $level,
+            'selected_bulan' => intval(date('m')),
+            'selected_tahun' => intval(date('Y')),
+            'kecamatan_list' => $this->sip_model->get_all_kecamatan(),
+            'can_pick_kec'   => ($level <= 2),
+            'selected_kec'   => '',
+            'info_kec'       => null,
+        );
+
+        if ($with_bulan) {
+            $bulan = $this->input->get_post('bulan');
+            if (!empty($bulan)) {
+                $scope['selected_bulan'] = intval($bulan);
+            }
+        }
+        $tahun = $this->input->get_post('tahun');
+        if (!empty($tahun)) {
+            $scope['selected_tahun'] = intval($tahun);
+        }
+
+        if ($scope['can_pick_kec']) {
+            $kec = trim((string) $this->input->get_post('kec_id'));
+            $valid = array();
+            foreach ($scope['kecamatan_list'] as $row) {
+                $valid[] = $row->Kd_Kec;
+            }
+            $scope['selected_kec'] = (in_array($kec, $valid, TRUE) && $kec !== '') ? $kec : (isset($valid[0]) ? $valid[0] : '');
+        } else {
+            $scope['selected_kec'] = $session_kec;
+        }
+
+        if (!empty($scope['selected_kec'])) {
+            $scope['info_kec'] = $this->db->get_where('master_kecamatan', array('Kd_Kec' => $scope['selected_kec']))->row();
+        }
+
+        return $scope;
+    }
+
+    /**
      * SIP 6: Rekapitulasi Data/Buku Catatan Ibu Hamil, Melahirkan, Nifas, Bayi & Balita
      */
     public function sip6()
     {
-        $user_level = $this->session->userdata('level_id');
-        if ($user_level == 3) {
-            return $this->rekap_ibu_bayi_kecamatan();
-        }
-
         $this->load->vars(array(
             'page_title' => 'REKAPITULASI DATA/BUKU CATATAN IBU HAMIL, MELAHIRKAN, NIFAS, BAYI & BALITA',
             'url_home' => '<li class="breadcrumb-item"><a href="' . base_url('dashboard/home') . '" class="text-muted text-hover-primary">Home</a></li>',
             'url_page' => '<li class="breadcrumb-item text-dark">Catatan Ibu Hamil & Bayi</li>',
         ));
 
-        $data['user_level'] = $this->session->userdata('level_id');
-        $session_kec = $this->session->userdata('kec_id');
-        $session_desa = $this->session->userdata('desa_id');
+        $scope = $this->resolve_scope(TRUE);
+        $data = $scope;
 
-        $data['selected_kec'] = $this->input->get_post('kec_id');
-        $data['selected_desa'] = $this->input->get_post('desa_id');
-        $data['selected_bulan'] = $this->input->get_post('bulan');
-        $data['selected_tahun'] = $this->input->get_post('tahun');
-
-        if (empty($data['selected_bulan'])) {
-            $data['selected_bulan'] = intval(date('m'));
-        }
-        if (empty($data['selected_tahun'])) {
-            $data['selected_tahun'] = intval(date('Y'));
-        }
-
-        if ($data['user_level'] == 3) {
-            $data['selected_kec'] = $session_kec;
-        } elseif ($data['user_level'] >= 4 && !empty($session_desa)) {
-            $data['selected_kec'] = $session_kec;
-            $data['selected_desa'] = $session_desa;
-        }
-
-        if (empty($data['selected_kec'])) {
-            $data['selected_kec'] = '320405';
-        }
-        if (empty($data['selected_desa'])) {
-            $desas = $this->sip_model->get_desa_by_kecamatan($data['selected_kec']);
-            if (!empty($desas)) {
-                $data['selected_desa'] = $desas[0]->Kd_Desa;
-            }
-        }
-
-        $data['kecamatan_list'] = $this->sip_model->get_all_kecamatan();
-        $data['desa_list'] = $this->sip_model->get_desa_by_kecamatan($data['selected_kec']);
-        $data['info_desa'] = $this->db->get_where('master_desa', array('Kd_Desa' => $data['selected_desa']))->row();
-        $data['info_kec'] = $this->db->get_where('master_kecamatan', array('Kd_Kec' => $data['selected_kec']))->row();
-
-        $data['catatan_ibu_bayi'] = [];
+        $data['catatan_ibu_bayi'] = $this->ambil_data_catatan($data, 'ibu_bayi');
+        $this->siapkan_cetak($data, $data['catatan_ibu_bayi'], 'ibu_bayi');
         $data['master_counts'] = (object) ['jml_rw' => 0, 'jml_rt' => 0, 'jml_dasawisma' => 0];
         if (!empty($data['selected_desa'])) {
-            $data['catatan_ibu_bayi'] = $this->sip_model->get_catatan_ibu_bayi($data['selected_desa'], $data['selected_bulan'], $data['selected_tahun']);
-            $data['master_counts'] = $this->sip_model->get_master_wilayah_counts($data['selected_desa']);
+            $data['master_counts'] = $this->sip_model->get_master_wilayah_counts($data['selected_desa'], $data['selected_dusun_id']);
         }
 
         $data['months'] = array(
@@ -98,16 +411,32 @@ class Sip extends Admin_Controller
         $desa_id = $this->input->post('desa_id');
         $bulan = $this->input->post('bulan');
         $tahun = $this->input->post('tahun');
+        $dusun_id = $this->input->post('dusun_id');
 
         if (empty($desa_id) || empty($bulan) || empty($tahun)) {
             $this->session->set_flashdata('error', 'Desa, Bulan, dan Tahun wajib diisi.');
-            redirect("sip/sip6?kec_id={$kec_id}&desa_id={$desa_id}&bulan={$bulan}&tahun={$tahun}");
+            redirect("sip/sip6?kec_id={$kec_id}&desa_id={$desa_id}&dusun_id={$dusun_id}&bulan={$bulan}&tahun={$tahun}");
+        }
+
+        // Nama dusun diambil dari master bila dusun_id dipilih, agar cocok dengan filter dusun
+        $nama_dusun = trim((string) $this->input->post('nama_dusun'));
+        if (!empty($dusun_id)) {
+            $dusun = $this->sip_model->get_dusun_by_id($dusun_id);
+            if ($dusun) {
+                $nama_dusun = trim($dusun->dusun);
+            }
+        }
+
+        // Kode kecamatan mengikuti induk desa, bukan kiriman form
+        $desa = $this->db->get_where('master_desa', array('Kd_Desa' => $desa_id))->row();
+        if ($desa && !empty($desa->Kd_Kec)) {
+            $kec_id = $desa->Kd_Kec;
         }
 
         $data = array(
             'kode_kecamatan' => $kec_id ? $kec_id : $this->session->userdata('kec_id'),
             'kode_desa' => $desa_id,
-            'nama_dusun' => $this->input->post('nama_dusun') ? $this->input->post('nama_dusun') : '',
+            'nama_dusun' => $nama_dusun,
             'bulan' => (int) $bulan,
             'tahun' => (int) $tahun,
             'jml_rw' => (int) $this->input->post('jml_rw'),
@@ -134,7 +463,7 @@ class Sip extends Admin_Controller
             $this->session->set_flashdata('error', 'Gagal menyimpan data.');
         }
 
-        redirect("sip/sip6?kec_id={$kec_id}&desa_id={$desa_id}&bulan={$bulan}&tahun={$tahun}");
+        redirect("sip/sip6?kec_id={$kec_id}&desa_id={$desa_id}&dusun_id={$dusun_id}&bulan={$bulan}&tahun={$tahun}");
     }
 
     /**
@@ -144,6 +473,7 @@ class Sip extends Admin_Controller
     {
         $kec_id = $this->input->get('kec_id');
         $desa_id = $this->input->get('desa_id');
+        $dusun_id = $this->input->get('dusun_id');
         $bulan = $this->input->get('bulan');
         $tahun = $this->input->get('tahun');
 
@@ -153,7 +483,7 @@ class Sip extends Admin_Controller
             $this->session->set_flashdata('error', 'Data tidak ditemukan atau gagal dihapus.');
         }
 
-        redirect("sip/sip6?kec_id={$kec_id}&desa_id={$desa_id}&bulan={$bulan}&tahun={$tahun}");
+        redirect("sip/sip6?kec_id={$kec_id}&desa_id={$desa_id}&dusun_id={$dusun_id}&bulan={$bulan}&tahun={$tahun}");
     }
 
     /**
@@ -161,31 +491,24 @@ class Sip extends Admin_Controller
      */
     public function sip6_pdf()
     {
-        $desa_id = $this->input->get('desa_id');
-        $bulan = $this->input->get('bulan');
-        $tahun = $this->input->get('tahun');
+        // Scope filter identik dengan halaman tampilan
+        $data = $this->resolve_scope(TRUE);
+        $data['catatan_ibu_bayi'] = $this->ambil_data_catatan($data, 'ibu_bayi');
+        $data['nama_dusun'] = $data['selected_dusun'];
+        $data['nama_bulan'] = $data['label_bulan'];
+        $data['tahun'] = $data['label_tahun'];
+        $this->siapkan_cetak($data, $data['catatan_ibu_bayi'], 'ibu_bayi');
 
-        if (empty($desa_id) || empty($bulan) || empty($tahun)) {
-            show_error('Parameter laporan tidak lengkap.', 400);
-        }
-
-        $data['info_desa'] = $this->db->get_where('master_desa', array('Kd_Desa' => $desa_id))->row();
-        if (!$data['info_desa']) {
-            show_error('Desa tidak ditemukan.', 404);
-        }
-        $data['info_kec'] = $this->db->get_where('master_kecamatan', array('Kd_Kec' => $data['info_desa']->Kd_Kec))->row();
-        $data['catatan_ibu_bayi'] = $this->sip_model->get_catatan_ibu_bayi($desa_id, $bulan, $tahun);
-
-        $months = array(
-            1 => 'Januari', 2 => 'Februari', 3 => 'Maret', 4 => 'April',
-            5 => 'Mei', 6 => 'Juni', 7 => 'Juli', 8 => 'Agustus',
-            9 => 'September', 10 => 'Oktober', 11 => 'November', 12 => 'Desember'
-        );
-        $data['nama_bulan'] = $months[intval($bulan)];
-        $data['tahun'] = $tahun;
-
-        $html = $this->load->view('sip/pdf_sip6', $data, TRUE);
-        $filename = "Catatan_Ibu_Hamil_Bayi_" . str_replace(' ', '_', $data['info_desa']->Nama_Desa) . "_{$data['nama_bulan']}_{$tahun}";
+        // "Semua Kecamatan" memakai format rekap tingkat kecamatan
+        $view = ($data['cetak_format'] === 'kecamatan')
+            ? 'sip/pdf_rekap_ibu_bayi_kecamatan'
+            : 'sip/pdf_sip6';
+        $html = $this->load->view($view, $data, TRUE);
+        $nama_file = ($data['cetak_format'] === 'kecamatan')
+            ? 'Rekap_Ibu_Hamil_Bayi_Kecamatan_'
+            : 'Catatan_Ibu_Hamil_Bayi_';
+        $filename = $nama_file . $data['nama_wilayah_file']
+            . '_' . str_replace(' ', '_', $data['label_periode']);
 
         $mpdf = new \Mpdf\Mpdf([
             'mode' => 'utf-8',
@@ -207,36 +530,29 @@ class Sip extends Admin_Controller
      */
     public function sip6_excel()
     {
-        $desa_id = $this->input->get('desa_id');
-        $bulan = $this->input->get('bulan');
-        $tahun = $this->input->get('tahun');
+        // Scope filter identik dengan halaman tampilan
+        $data = $this->resolve_scope(TRUE);
+        $data['catatan_ibu_bayi'] = $this->ambil_data_catatan($data, 'ibu_bayi');
+        $data['nama_dusun'] = $data['selected_dusun'];
+        $data['nama_bulan'] = $data['label_bulan'];
+        $data['tahun'] = $data['label_tahun'];
+        $this->siapkan_cetak($data, $data['catatan_ibu_bayi'], 'ibu_bayi');
 
-        if (empty($desa_id) || empty($bulan) || empty($tahun)) {
-            show_error('Parameter laporan tidak lengkap.', 400);
-        }
-
-        $data['info_desa'] = $this->db->get_where('master_desa', array('Kd_Desa' => $desa_id))->row();
-        if (!$data['info_desa']) {
-            show_error('Desa tidak ditemukan.', 404);
-        }
-        $data['info_kec'] = $this->db->get_where('master_kecamatan', array('Kd_Kec' => $data['info_desa']->Kd_Kec))->row();
-        $data['catatan_ibu_bayi'] = $this->sip_model->get_catatan_ibu_bayi($desa_id, $bulan, $tahun);
-
-        $months = array(
-            1 => 'Januari', 2 => 'Februari', 3 => 'Maret', 4 => 'April',
-            5 => 'Mei', 6 => 'Juni', 7 => 'Juli', 8 => 'Agustus',
-            9 => 'September', 10 => 'Oktober', 11 => 'November', 12 => 'Desember'
-        );
-        $data['nama_bulan'] = $months[intval($bulan)];
-        $data['tahun'] = $tahun;
-
-        $filename = "Catatan_Ibu_Hamil_Bayi_" . str_replace(' ', '_', $data['info_desa']->Nama_Desa) . "_{$data['nama_bulan']}_{$tahun}.xls";
+        // "Semua Kecamatan" memakai format rekap tingkat kecamatan
+        $view = ($data['cetak_format'] === 'kecamatan')
+            ? 'sip/excel_rekap_ibu_bayi_kecamatan'
+            : 'sip/excel_sip6';
+        $nama_file = ($data['cetak_format'] === 'kecamatan')
+            ? 'Rekap_Ibu_Hamil_Bayi_Kecamatan_'
+            : 'Catatan_Ibu_Hamil_Bayi_';
+        $filename = $nama_file . $data['nama_wilayah_file']
+            . '_' . str_replace(' ', '_', $data['label_periode']) . '.xls';
 
         header("Content-Type: application/vnd.ms-excel; charset=utf-8");
         header("Content-Disposition: attachment; filename=\"$filename\"");
         header("Cache-Control: max-age=0");
 
-        $this->load->view('sip/excel_sip6', $data);
+        $this->load->view($view, $data);
     }
 
     /**
@@ -244,66 +560,21 @@ class Sip extends Admin_Controller
      */
     public function sip7()
     {
-        $user_level = $this->session->userdata('level_id');
-
-        // Jika user tingkat Kecamatan (level 3), tampilkan Rekapitulasi Tingkat Kecamatan
-        if ($user_level == 3) {
-            return $this->rekap_kecamatan();
-        }
-
         $this->load->vars(array(
             'page_title' => 'CATATAN DATA DAN KEGIATAN WARGA TP PKK DESA/KELURAHAN',
             'url_home' => '<li class="breadcrumb-item"><a href="' . base_url('dashboard/home') . '" class="text-muted text-hover-primary">Home</a></li>',
             'url_page' => '<li class="breadcrumb-item text-dark">Catatan Warga TP PKK</li>',
         ));
 
-        $data['user_level'] = $this->session->userdata('level_id');
-        $session_kec = $this->session->userdata('kec_id');
-        $session_desa = $this->session->userdata('desa_id');
+        $scope = $this->resolve_scope(FALSE);
+        $data = $scope;
 
-        // Parameter filter wilayah & tahun
-        $data['selected_kec'] = $this->input->get_post('kec_id');
-        $data['selected_desa'] = $this->input->get_post('desa_id');
-        $data['selected_tahun'] = $this->input->get_post('tahun');
-
-        if (empty($data['selected_tahun'])) {
-            $data['selected_tahun'] = intval(date('Y'));
-        }
-
-        // Terapkan batasan level pengguna
-        if ($data['user_level'] == 3) {
-            $data['selected_kec'] = $session_kec;
-        } elseif ($data['user_level'] >= 4 && !empty($session_desa)) {
-            $data['selected_kec'] = $session_kec;
-            $data['selected_desa'] = $session_desa;
-        }
-
-        // Default jika admin belum memilih
-        if (empty($data['selected_kec'])) {
-            $data['selected_kec'] = '320405'; // Default Cileunyi
-        }
-        if (empty($data['selected_desa'])) {
-            // Ambil desa pertama dari kecamatan terpilih
-            $desas = $this->sip_model->get_desa_by_kecamatan($data['selected_kec']);
-            if (!empty($desas)) {
-                $data['selected_desa'] = $desas[0]->Kd_Desa;
-            }
-        }
-
-        // List dropdown kecamatan & desa
-        $data['kecamatan_list'] = $this->sip_model->get_all_kecamatan();
-        $data['desa_list'] = $this->sip_model->get_desa_by_kecamatan($data['selected_kec']);
-
-        // Detail info wilayah
-        $data['info_desa'] = $this->db->get_where('master_desa', array('Kd_Desa' => $data['selected_desa']))->row();
-        $data['info_kec'] = $this->db->get_where('master_kecamatan', array('Kd_Kec' => $data['selected_kec']))->row();
-
-        // Ambil data catatan warga desa ini dari tabel baru
-        $data['catatan_warga'] = [];
+        // Ambil data catatan warga sesuai scope wilayah & tahun terpilih
+        $data['catatan_warga'] = $this->ambil_data_catatan($data, 'warga');
+        $this->siapkan_cetak($data, $data['catatan_warga'], 'warga');
         $data['master_counts'] = (object) ['jml_rw' => 0, 'jml_rt' => 0, 'jml_dasawisma' => 0];
         if (!empty($data['selected_desa'])) {
-            $data['catatan_warga'] = $this->sip_model->get_catatan_warga_desa($data['selected_desa'], $data['selected_tahun']);
-            $data['master_counts'] = $this->sip_model->get_master_wilayah_counts($data['selected_desa']);
+            $data['master_counts'] = $this->sip_model->get_master_wilayah_counts($data['selected_desa'], $data['selected_dusun_id']);
         }
 
         // List tahun
@@ -341,16 +612,32 @@ class Sip extends Admin_Controller
         $desa_id = $this->input->post('desa_id');
         $tahun = $this->input->post('tahun');
         $kec_id = $this->input->post('kec_id');
+        $dusun_id = $this->input->post('dusun_id');
 
         if (empty($desa_id) || empty($tahun)) {
             $this->session->set_flashdata('error', 'Desa dan Tahun wajib diisi.');
-            redirect('sip/sip7?kec_id=' . $kec_id . '&desa_id=' . $desa_id . '&tahun=' . $tahun);
+            redirect('sip/sip7?kec_id=' . $kec_id . '&desa_id=' . $desa_id . '&dusun_id=' . $dusun_id . '&tahun=' . $tahun);
+        }
+
+        // Nama dusun diambil dari master bila dusun_id dipilih, agar cocok dengan filter dusun
+        $nama_dusun = trim((string) $this->input->post('nama_dusun'));
+        if (!empty($dusun_id)) {
+            $dusun = $this->sip_model->get_dusun_by_id($dusun_id);
+            if ($dusun) {
+                $nama_dusun = trim($dusun->dusun);
+            }
+        }
+
+        // Kode kecamatan mengikuti induk desa, bukan kiriman form
+        $desa = $this->db->get_where('master_desa', array('Kd_Desa' => $desa_id))->row();
+        if ($desa && !empty($desa->Kd_Kec)) {
+            $kec_id = $desa->Kd_Kec;
         }
 
         $data = array(
             'kode_kecamatan' => $kec_id ? $kec_id : $this->session->userdata('kec_id'),
             'kode_desa' => $desa_id,
-            'nama_dusun' => $this->input->post('nama_dusun') ? $this->input->post('nama_dusun') : '',
+            'nama_dusun' => $nama_dusun,
             'tahun' => (int) $tahun,
             'jml_rw' => (int) $this->input->post('jml_rw'),
             'jml_rt' => (int) $this->input->post('jml_rt'),
@@ -393,7 +680,7 @@ class Sip extends Admin_Controller
             $this->session->set_flashdata('error', 'Gagal menyimpan data Catatan Warga.');
         }
 
-        redirect('sip/sip7?kec_id=' . $kec_id . '&desa_id=' . $desa_id . '&tahun=' . $tahun);
+        redirect('sip/sip7?kec_id=' . $kec_id . '&desa_id=' . $desa_id . '&dusun_id=' . $dusun_id . '&tahun=' . $tahun);
     }
 
     /**
@@ -403,6 +690,7 @@ class Sip extends Admin_Controller
     {
         $kec_id = $this->input->get('kec_id');
         $desa_id = $this->input->get('desa_id');
+        $dusun_id = $this->input->get('dusun_id');
         $tahun = $this->input->get('tahun');
 
         if (!empty($id) && $this->sip_model->delete_catatan_warga($id)) {
@@ -411,7 +699,7 @@ class Sip extends Admin_Controller
             $this->session->set_flashdata('error', 'Data tidak ditemukan atau gagal dihapus.');
         }
 
-        redirect('sip/sip7?kec_id=' . $kec_id . '&desa_id=' . $desa_id . '&tahun=' . $tahun);
+        redirect('sip/sip7?kec_id=' . $kec_id . '&desa_id=' . $desa_id . '&dusun_id=' . $dusun_id . '&tahun=' . $tahun);
     }
 
     /**
@@ -419,26 +707,26 @@ class Sip extends Admin_Controller
      */
     public function sip7_pdf()
     {
-        $desa_id = $this->input->get('desa_id');
-        $tahun = $this->input->get('tahun');
-
-        if (empty($desa_id) || empty($tahun)) {
-            show_error('Parameter laporan tidak lengkap.', 400);
-        }
-
-        $data['info_desa'] = $this->db->get_where('master_desa', array('Kd_Desa' => $desa_id))->row();
-        if (!$data['info_desa']) {
-            show_error('Desa tidak ditemukan.', 404);
-        }
-        $data['info_kec'] = $this->db->get_where('master_kecamatan', array('Kd_Kec' => $data['info_desa']->Kd_Kec))->row();
-        $data['catatan_warga'] = $this->sip_model->get_catatan_warga_desa($desa_id, $tahun);
-        $data['tahun'] = $tahun;
+        // Scope filter identik dengan halaman tampilan
+        $data = $this->resolve_scope(FALSE);
+        $data['catatan_warga'] = $this->ambil_data_catatan($data, 'warga');
+        $data['nama_dusun'] = $data['selected_dusun'];
+        $data['tahun'] = $data['label_tahun'];
+        $this->siapkan_cetak($data, $data['catatan_warga'], 'warga');
 
         // Render dynamic HTML for mPDF
-        $html = $this->load->view('sip/pdf_sip7', $data, TRUE);
+        // "Semua Kecamatan" memakai format rekap tingkat kecamatan
+        $view = ($data['cetak_format'] === 'kecamatan')
+            ? 'sip/pdf_rekap_kecamatan'
+            : 'sip/pdf_sip7';
+        $html = $this->load->view($view, $data, TRUE);
 
         // Instantiate mPDF and generate layout
-        $filename = "Catatan_Kegiatan_Warga_" . str_replace(' ', '_', $data['info_desa']->Nama_Desa) . "_{$tahun}";
+        $nama_file = ($data['cetak_format'] === 'kecamatan')
+            ? 'Rekap_Kegiatan_Warga_Kecamatan_'
+            : 'Catatan_Kegiatan_Warga_';
+        $filename = $nama_file . $data['nama_wilayah_file']
+            . '_' . str_replace(' ', '_', $data['label_periode']);
 
         $mpdf = new \Mpdf\Mpdf([
             'mode' => 'utf-8', 
@@ -460,28 +748,28 @@ class Sip extends Admin_Controller
      */
     public function sip7_excel()
     {
-        $desa_id = $this->input->get('desa_id');
-        $tahun = $this->input->get('tahun');
+        // Scope filter identik dengan halaman tampilan
+        $data = $this->resolve_scope(FALSE);
+        $data['catatan_warga'] = $this->ambil_data_catatan($data, 'warga');
+        $data['nama_dusun'] = $data['selected_dusun'];
+        $data['tahun'] = $data['label_tahun'];
+        $this->siapkan_cetak($data, $data['catatan_warga'], 'warga');
 
-        if (empty($desa_id) || empty($tahun)) {
-            show_error('Parameter laporan tidak lengkap.', 400);
-        }
-
-        $data['info_desa'] = $this->db->get_where('master_desa', array('Kd_Desa' => $desa_id))->row();
-        if (!$data['info_desa']) {
-            show_error('Desa tidak ditemukan.', 404);
-        }
-        $data['info_kec'] = $this->db->get_where('master_kecamatan', array('Kd_Kec' => $data['info_desa']->Kd_Kec))->row();
-        $data['catatan_warga'] = $this->sip_model->get_catatan_warga_desa($desa_id, $tahun);
-        $data['tahun'] = $tahun;
-
-        $filename = "Catatan_Kegiatan_Warga_" . str_replace(' ', '_', $data['info_desa']->Nama_Desa) . "_{$tahun}.xls";
+        // "Semua Kecamatan" memakai format rekap tingkat kecamatan
+        $view = ($data['cetak_format'] === 'kecamatan')
+            ? 'sip/excel_rekap_kecamatan'
+            : 'sip/excel_sip7';
+        $nama_file = ($data['cetak_format'] === 'kecamatan')
+            ? 'Rekap_Kegiatan_Warga_Kecamatan_'
+            : 'Catatan_Kegiatan_Warga_';
+        $filename = $nama_file . $data['nama_wilayah_file']
+            . '_' . str_replace(' ', '_', $data['label_periode']) . '.xls';
 
         header("Content-Type: application/vnd.ms-excel; charset=utf-8");
         header("Content-Disposition: attachment; filename=\"$filename\"");
         header("Cache-Control: max-age=0");
 
-        $this->load->view('sip/excel_sip7', $data);
+        $this->load->view($view, $data);
     }
 
     /**
@@ -495,24 +783,7 @@ class Sip extends Admin_Controller
             'url_page' => '<li class="breadcrumb-item text-dark">Rekap Kecamatan</li>',
         ));
 
-        $data['user_level'] = $this->session->userdata('level_id');
-        $session_kec = $this->session->userdata('kec_id');
-
-        $data['selected_kec'] = $this->input->get_post('kec_id');
-        $data['selected_tahun'] = $this->input->get_post('tahun');
-
-        if (empty($data['selected_tahun'])) {
-            $data['selected_tahun'] = intval(date('Y'));
-        }
-        if ($data['user_level'] >= 3 && !empty($session_kec)) {
-            $data['selected_kec'] = $session_kec;
-        }
-        if (empty($data['selected_kec'])) {
-            $data['selected_kec'] = '320405'; // Default Cileunyi
-        }
-
-        $data['kecamatan_list'] = $this->sip_model->get_all_kecamatan();
-        $data['info_kec'] = $this->db->get_where('master_kecamatan', array('Kd_Kec' => $data['selected_kec']))->row();
+        $data = $this->resolve_rekap_scope(FALSE);
         $data['rekap_kecamatan'] = $this->sip_model->get_rekap_kecamatan($data['selected_kec'], $data['selected_tahun']);
 
         $current_year = intval(date('Y'));
@@ -534,6 +805,9 @@ class Sip extends Admin_Controller
 
         if (empty($kec_id) || empty($tahun)) {
             show_error('Parameter laporan tidak lengkap.', 400);
+        }
+        if ((int) $this->session->userdata('level_id') >= 3) {
+            $kec_id = $this->session->userdata('kec_id');
         }
 
         $data['info_kec'] = $this->db->get_where('master_kecamatan', array('Kd_Kec' => $kec_id))->row();
@@ -572,6 +846,9 @@ class Sip extends Admin_Controller
         if (empty($kec_id) || empty($tahun)) {
             show_error('Parameter laporan tidak lengkap.', 400);
         }
+        if ((int) $this->session->userdata('level_id') >= 3) {
+            $kec_id = $this->session->userdata('kec_id');
+        }
 
         $data['info_kec'] = $this->db->get_where('master_kecamatan', array('Kd_Kec' => $kec_id))->row();
         if (!$data['info_kec']) {
@@ -600,28 +877,7 @@ class Sip extends Admin_Controller
             'url_page' => '<li class="breadcrumb-item text-dark">Rekap Ibu Hamil & Bayi Kecamatan</li>',
         ));
 
-        $data['user_level'] = $this->session->userdata('level_id');
-        $session_kec = $this->session->userdata('kec_id');
-
-        $data['selected_kec'] = $this->input->get_post('kec_id');
-        $data['selected_bulan'] = $this->input->get_post('bulan');
-        $data['selected_tahun'] = $this->input->get_post('tahun');
-
-        if (empty($data['selected_bulan'])) {
-            $data['selected_bulan'] = intval(date('m'));
-        }
-        if (empty($data['selected_tahun'])) {
-            $data['selected_tahun'] = intval(date('Y'));
-        }
-        if ($data['user_level'] >= 3 && !empty($session_kec)) {
-            $data['selected_kec'] = $session_kec;
-        }
-        if (empty($data['selected_kec'])) {
-            $data['selected_kec'] = '320405';
-        }
-
-        $data['kecamatan_list'] = $this->sip_model->get_all_kecamatan();
-        $data['info_kec'] = $this->db->get_where('master_kecamatan', array('Kd_Kec' => $data['selected_kec']))->row();
+        $data = $this->resolve_rekap_scope(TRUE);
         $data['rekap_kecamatan'] = $this->sip_model->get_rekap_ibu_bayi_kecamatan($data['selected_kec'], $data['selected_bulan'], $data['selected_tahun']);
 
         $data['months'] = array(
@@ -649,6 +905,9 @@ class Sip extends Admin_Controller
 
         if (empty($kec_id) || empty($bulan) || empty($tahun)) {
             show_error('Parameter laporan tidak lengkap.', 400);
+        }
+        if ((int) $this->session->userdata('level_id') >= 3) {
+            $kec_id = $this->session->userdata('kec_id');
         }
 
         $data['info_kec'] = $this->db->get_where('master_kecamatan', array('Kd_Kec' => $kec_id))->row();
@@ -694,6 +953,9 @@ class Sip extends Admin_Controller
 
         if (empty($kec_id) || empty($bulan) || empty($tahun)) {
             show_error('Parameter laporan tidak lengkap.', 400);
+        }
+        if ((int) $this->session->userdata('level_id') >= 3) {
+            $kec_id = $this->session->userdata('kec_id');
         }
 
         $data['info_kec'] = $this->db->get_where('master_kecamatan', array('Kd_Kec' => $kec_id))->row();

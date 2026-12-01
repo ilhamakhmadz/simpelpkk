@@ -521,7 +521,8 @@ class Profil_model extends MY_Model
         $this->db->where($this->table . '.level', 'desa');
         $this->_apply_scope($scope, array('kode_kecamatan', 'kode_desa', 'dusun', 'rw', 'rt'));
         $this->_limit_year($year, 'kode_desa', 'desa');
-        $this->db->group_by($this->table . '.kode_desa');
+        // Group by ikut kolom non-agregat agar kompatibel sql_mode ONLY_FULL_GROUP_BY
+        $this->db->group_by(array($this->table . '.kode_desa', 'Nama_Desa', 'Nama_Kecamatan'));
         $this->db->order_by($this->table . '.kode_desa', 'DESC');
         return $this->db->get()->result();
     }
@@ -544,7 +545,7 @@ class Profil_model extends MY_Model
         // Hanya batasi per kecamatan (baris level kecamatan tidak punya kode_desa).
         $this->_apply_scope($scope, array('kode_kecamatan'));
         $this->_limit_year($year, 'kode_kecamatan', 'kecamatan');
-        $this->db->group_by($this->table . '.kode_kecamatan');
+        $this->db->group_by(array($this->table . '.kode_kecamatan', 'Nama_Kecamatan'));
         $this->db->order_by($this->table . '.kode_kecamatan', 'DESC');
         return $this->db->get()->result();
     }

@@ -12,27 +12,61 @@
     </style>
 </head>
 <body>
-    <table style="border: none; margin-bottom: 15px;">
+<?php
+// Tiap desa dicetak pada halaman sendiri saat filter "Semua Desa" dipilih.
+$cetak = !empty($cetak_units) ? $cetak_units : array(array(
+    'label_desa'     => $label_desa,
+    'label_kec'      => $label_kec,
+    'label_dusun'    => $label_dusun,
+    'label_bulan'    => $label_bulan,
+    'label_tahun'    => $label_tahun,
+    'show_col_desa'  => !empty($show_col_desa),
+    'show_col_kec'   => !empty($show_col_kec),
+    'rows'           => !empty($catatan_ibu_bayi) ? $catatan_ibu_bayi : array()
+));
+$total_cetak = count($cetak);
+foreach ($cetak as $idx_cetak => $unit):
+    $label_desa     = $unit['label_desa'];
+    $label_kec      = $unit['label_kec'];
+    $label_dusun    = $unit['label_dusun'];
+    $label_bulan    = $unit['label_bulan'];
+    $label_tahun    = $unit['label_tahun'];
+    $show_col_desa  = $unit['show_col_desa'];
+    $show_col_kec   = $unit['show_col_kec'];
+    $catatan_ibu_bayi = $unit['rows'];
+?>
+    <table style="border: none; margin-bottom: 15px;<?php echo $idx_cetak > 0 ? ' page-break-before: always;' : ''; ?>">
         <tr><th colspan="18" style="border: none; font-size: 12pt;">REKAPITULASI DATA/BUKU CATATAN</th></tr>
         <tr><th colspan="18" style="border: none; font-size: 12pt;">IBU HAMIL, MELAHIRKAN, NIFAS, IBU MENINGGAL, KELAHIRAN BAYI, BAYI MENINGGAL DAN KEMATIAN BALITA PADA TINGKAT TP PKK DESA/KELURAHAN</th></tr>
         <tr><td colspan="18" style="border: none;"></td></tr>
+        <?php if (!empty($is_rekap_periode)): ?>
+        <tr><th colspan="18" style="border: none; font-size: 9pt; text-align: center; font-weight: normal;">Angka merupakan gabungan <?php echo htmlspecialchars(strtoupper($label_periode)); ?>; jumlah RW/RT/Dasa Wisma memakai nilai tertinggi tiap dusun.</th></tr>
+        <?php endif; ?>
         <tr>
             <td colspan="2" style="border: none; font-weight: bold; text-align: left;">DESA/KELURAHAN</td>
             <td style="border: none;">:</td>
-            <td colspan="6" style="border: none; text-align: left;"><?php echo htmlspecialchars($info_desa ? strtoupper($info_desa->Nama_Desa) : '-'); ?></td>
+            <td colspan="6" style="border: none; text-align: left;"><?php echo htmlspecialchars($label_desa); ?></td>
             <td colspan="2" style="border: none; font-weight: bold; text-align: left;">BULAN</td>
             <td style="border: none;">:</td>
-            <td colspan="6" style="border: none; text-align: left;"><?php echo strtoupper($nama_bulan); ?></td>
+            <td colspan="6" style="border: none; text-align: left;"><?php echo htmlspecialchars(strtoupper($label_bulan)); ?></td>
         </tr>
         <tr>
             <td colspan="2" style="border: none; font-weight: bold; text-align: left;">KECAMATAN</td>
             <td style="border: none;">:</td>
-            <td colspan="6" style="border: none; text-align: left;"><?php echo htmlspecialchars($info_kec ? strtoupper($info_kec->Nama_Kecamatan) : '-'); ?></td>
+            <td colspan="6" style="border: none; text-align: left;"><?php echo htmlspecialchars($label_kec); ?></td>
             <td colspan="2" style="border: none; font-weight: bold; text-align: left;">TAHUN</td>
             <td style="border: none;">:</td>
-            <td colspan="6" style="border: none; text-align: left;"><?php echo $tahun; ?></td>
+            <td colspan="6" style="border: none; text-align: left;"><?php echo htmlspecialchars($label_tahun); ?></td>
+        </tr>
+        <tr>
+            <td colspan="2" style="border: none; font-weight: bold; text-align: left;">DUSUN/LINGKUNGAN</td>
+            <td style="border: none;">:</td>
+            <td colspan="15" style="border: none; text-align: left;"><?php echo htmlspecialchars($label_dusun); ?></td>
         </tr>
         <tr><td colspan="18" style="border: none;"></td></tr>
+        <?php if ($total_cetak > 1): ?>
+        <tr><th colspan="18" style="border: none; font-size: 9pt; text-align: center; font-weight: normal;">Halaman <?php echo $idx_cetak + 1; ?> dari <?php echo $total_cetak; ?> desa.</th></tr>
+        <?php endif; ?>
     </table>
 
     <table>
@@ -62,7 +96,14 @@
             ?>
                 <tr>
                     <td><?php echo $no++; ?></td>
-                    <td style="text-align: left; font-weight: bold;"><?php echo htmlspecialchars(!empty($r->nama_dusun) ? $r->nama_dusun : ($info_desa ? $info_desa->Nama_Desa : '-')); ?></td>
+                    <td style="text-align: left; font-weight: bold;"><?php
+                        $nama_baris = !empty($r->nama_dusun) ? $r->nama_dusun : (!empty($r->Nama_Desa) ? $r->Nama_Desa : '-');
+                        $tambahan = array();
+                        if (!empty($show_col_desa) && !empty($r->Nama_Desa)) { $tambahan[] = $r->Nama_Desa; }
+                        if (!empty($show_col_kec) && !empty($r->Nama_Kecamatan)) { $tambahan[] = $r->Nama_Kecamatan; }
+                        if ($tambahan) { $nama_baris .= ' (' . implode(', ', $tambahan) . ')'; }
+                        echo htmlspecialchars($nama_baris);
+                    ?></td>
                     <td><?php echo $r->jml_rw; ?></td><td><?php echo $r->jml_rt; ?></td><td><?php echo $r->jml_dasawisma; ?></td>
                     <td><?php echo $r->ibu_hamil; ?></td><td><?php echo $r->ibu_melahirkan; ?></td><td><?php echo $r->ibu_nifas; ?></td><td><?php echo $r->ibu_meninggal; ?></td>
                     <td><?php echo $r->bayi_lahir_l; ?></td><td><?php echo $r->bayi_lahir_p; ?></td><td><?php echo $r->bayi_akte_ada; ?></td><td><?php echo $r->bayi_akte_tidak; ?></td>
@@ -85,5 +126,6 @@
             <tr><td colspan="18">Tidak ada data.</td></tr></tbody>
         <?php endif; ?>
     </table>
+<?php endforeach; ?>
 </body>
 </html>

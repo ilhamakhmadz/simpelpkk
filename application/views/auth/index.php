@@ -132,7 +132,8 @@ $(document).ready(function() {
                             }else if(data == 7){
                                 return 'RT';
                             }
-                        } 
+                            return '-';
+                        }
                 },
 				{ "data": "name" },
 				{

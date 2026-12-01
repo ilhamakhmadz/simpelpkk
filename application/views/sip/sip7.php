@@ -36,15 +36,16 @@
             <div class="card-header border-0 pt-5">
                 <h3 class="card-title align-items-start flex-column">
                     <span class="card-label fw-bolder fs-3 mb-1">Filter Wilayah & Tahun</span>
-                    <span class="text-muted mt-1 fw-bold fs-7">Pilih Kecamatan, Desa, dan Tahun untuk mengelola data catatan kegiatan warga (Total Desa/Kelurahan)</span>
+                    <span class="text-muted mt-1 fw-bold fs-7">Pilih wilayah (Kecamatan / Desa / Dusun sesuai hak akses) dan Tahun untuk mengelola data catatan kegiatan warga</span>
                 </h3>
             </div>
             <div class="card-body">
                 <form action="<?php echo site_url('sip/sip7'); ?>" method="get" class="form row align-items-end g-3">
-                    <?php if ($user_level <= 3): ?>
-                        <div class="col-md-4">
+                    <?php if ($can_pick_kec): ?>
+                        <div class="col-lg-3 col-md-6">
                             <label class="fs-6 fw-bold text-gray-700 mb-2">Kecamatan</label>
                             <select class="form-select form-select-solid" name="kec_id" id="filter_kec_id" onchange="this.form.submit()">
+                                <option value="0" <?php echo $all_kec ? 'selected' : ''; ?>>Semua Kecamatan</option>
                                 <?php foreach ($kecamatan_list as $kec): ?>
                                     <option value="<?php echo $kec->Kd_Kec; ?>" <?php echo $selected_kec == $kec->Kd_Kec ? 'selected' : ''; ?>>
                                         <?php echo htmlspecialchars($kec->Nama_Kecamatan); ?>
@@ -52,12 +53,18 @@
                                 <?php endforeach; ?>
                             </select>
                         </div>
+                    <?php else: ?>
+                        <div class="col-lg-3 col-md-6">
+                            <label class="fs-6 fw-bold text-gray-700 mb-2">Kecamatan</label>
+                            <input type="text" class="form-control form-control-solid fw-bold" value="<?php echo htmlspecialchars($info_kec ? $info_kec->Nama_Kecamatan : '-'); ?>" readonly />
+                        </div>
                     <?php endif; ?>
 
-                    <?php if ($user_level <= 3): ?>
-                        <div class="col-md-4">
+                    <?php if ($can_pick_desa): ?>
+                        <div class="col-lg-3 col-md-6">
                             <label class="fs-6 fw-bold text-gray-700 mb-2">Desa / Kelurahan</label>
-                            <select class="form-select form-select-solid" name="desa_id" id="filter_desa_id">
+                            <select class="form-select form-select-solid" name="desa_id" id="filter_desa_id" onchange="this.form.submit()">
+                                <option value="0" <?php echo $all_desa ? 'selected' : ''; ?>>Semua Desa / Kelurahan</option>
                                 <?php foreach ($desa_list as $desa): ?>
                                     <option value="<?php echo $desa->Kd_Desa; ?>" <?php echo $selected_desa == $desa->Kd_Desa ? 'selected' : ''; ?>>
                                         <?php echo htmlspecialchars($desa->Nama_Desa); ?>
@@ -65,11 +72,34 @@
                                 <?php endforeach; ?>
                             </select>
                         </div>
+                    <?php else: ?>
+                        <div class="col-lg-3 col-md-6">
+                            <label class="fs-6 fw-bold text-gray-700 mb-2">Desa / Kelurahan</label>
+                            <input type="hidden" name="desa_id" value="<?php echo htmlspecialchars($selected_desa); ?>" />
+                            <input type="text" class="form-control form-control-solid fw-bold" value="<?php echo htmlspecialchars($info_desa ? $info_desa->Nama_Desa : '-'); ?>" readonly />
+                        </div>
                     <?php endif; ?>
 
-                    <div class="<?php echo ($user_level <= 3) ? 'col-md-2' : 'col-md-4'; ?>">
+                    <div class="col-lg-2 col-md-6">
+                        <label class="fs-6 fw-bold text-gray-700 mb-2">Dusun / Lingkungan</label>
+                        <?php if ($can_pick_dusun): ?>
+                            <select class="form-select form-select-solid" name="dusun_id" id="filter_dusun_id" onchange="this.form.submit()">
+                                <option value="">Semua Dusun / Lingkungan</option>
+                                <?php foreach ($dusun_list as $dusun): ?>
+                                    <option value="<?php echo $dusun->id; ?>" <?php echo $selected_dusun_id == $dusun->id ? 'selected' : ''; ?>>
+                                        <?php echo htmlspecialchars($dusun->dusun); ?>
+                                    </option>
+                                <?php endforeach; ?>
+                            </select>
+                        <?php else: ?>
+                            <input type="text" class="form-control form-control-solid fw-bold" value="<?php echo htmlspecialchars($selected_dusun !== '' ? $selected_dusun : 'Semua Dusun / Lingkungan'); ?>" readonly />
+                        <?php endif; ?>
+                    </div>
+
+                    <div class="col-lg-2 col-md-6">
                         <label class="fs-6 fw-bold text-gray-700 mb-2">Tahun</label>
                         <select class="form-select form-select-solid" name="tahun">
+                            <option value="0" <?php echo $all_tahun ? 'selected' : ''; ?>>Semua Tahun</option>
                             <?php foreach ($years as $yr): ?>
                                 <option value="<?php echo $yr; ?>" <?php echo $selected_tahun == $yr ? 'selected' : ''; ?>>
                                     <?php echo $yr; ?>
@@ -78,7 +108,7 @@
                         </select>
                     </div>
 
-                    <div class="<?php echo ($user_level <= 3) ? 'col-md-2' : 'col-md-3'; ?> d-grid">
+                    <div class="col-lg-2 col-md-6 d-grid">
                         <button type="submit" class="btn btn-primary fw-bolder">
                             <i class="fa fa-search me-2"></i> Tampilkan
                         </button>
@@ -95,21 +125,34 @@
                         CATATAN DATA DAN KEGIATAN WARGA TP PKK
                     </span>
                     <span class="text-muted mt-1 fw-bold fs-7">
-                        TP PKK DESA/KEL: <strong class="text-primary"><?php echo htmlspecialchars($info_desa ? strtoupper($info_desa->Nama_Desa) : '-'); ?></strong> | 
-                        KECAMATAN: <strong class="text-dark"><?php echo htmlspecialchars($info_kec ? strtoupper($info_kec->Nama_Kecamatan) : '-'); ?></strong> | 
-                        KAB: <strong>BANDUNG</strong> | TAHUN: <strong class="text-primary"><?php echo $selected_tahun; ?></strong>
+                        TP PKK DESA/KEL: <strong class="text-primary"><?php echo htmlspecialchars($label_desa); ?></strong> | 
+                        DUSUN/LINGKUNGAN: <strong class="text-dark"><?php echo htmlspecialchars($label_dusun); ?></strong> | 
+                        KECAMATAN: <strong class="text-dark"><?php echo htmlspecialchars($label_kec); ?></strong> | 
+                        KAB: <strong>BANDUNG</strong> | TAHUN: <strong class="text-primary"><?php echo htmlspecialchars(strtoupper($label_periode)); ?></strong>
                     </span>
                 </div>
                 <div class="card-toolbar d-flex align-items-center gap-2">
+                    <?php
+                    $unit_cetak  = !empty($cetak_units) ? $cetak_units : array();
+                    $jumlah_unit = count($unit_cetak);
+                    $label_unit  = (isset($cetak_format) && $cetak_format === 'kecamatan') ? 'Kecamatan' : 'Desa';
+                    ?>
                     <?php if (!empty($selected_desa)): ?>
                         <button type="button" class="btn btn-sm btn-primary fw-bolder" onclick="openModalTambah()">
                             <i class="fa fa-plus me-1"></i> Input / Tambah Data
                         </button>
-                        <a href="<?php echo site_url("sip/sip7_excel?desa_id={$selected_desa}&tahun={$selected_tahun}"); ?>" class="btn btn-sm btn-light-success fw-bolder">
-                            <i class="fa fa-file-excel-o me-1"></i> Cetak Excel
+                    <?php endif; ?>
+                    <?php if (!empty($selected_desa) || !empty($all_desa) || !empty($all_kec)): ?>
+                        <a href="<?php echo site_url("sip/sip7_excel?{$filter_qs}"); ?>" class="btn btn-sm btn-light-success fw-bolder" title="Cetak format <?php echo $label_unit === 'Kecamatan' ? 'rekap kecamatan' : 'desa/kelurahan'; ?> sesuai filter terpilih">
+                            <i class="fa fa-file-excel-o me-1"></i> Cetak Excel<?php if ($jumlah_unit > 1): ?> <span class="badge bg-light text-dark ms-1"><?php echo $jumlah_unit; ?> <?php echo $label_unit; ?></span><?php endif; ?>
                         </a>
-                        <a href="<?php echo site_url("sip/sip7_pdf?desa_id={$selected_desa}&tahun={$selected_tahun}"); ?>" target="_blank" class="btn btn-sm btn-light-danger fw-bolder">
-                            <i class="fa fa-file-pdf-o me-1"></i> Cetak PDF
+                        <a href="<?php echo site_url("sip/sip7_pdf?{$filter_qs}"); ?>" target="_blank" class="btn btn-sm btn-light-danger fw-bolder" title="Cetak format <?php echo $label_unit === 'Kecamatan' ? 'rekap kecamatan' : 'desa/kelurahan'; ?> sesuai filter terpilih">
+                            <i class="fa fa-file-pdf-o me-1"></i> Cetak PDF<?php if ($jumlah_unit > 1): ?> <span class="badge bg-light text-dark ms-1"><?php echo $jumlah_unit; ?> <?php echo $label_unit; ?></span><?php endif; ?>
+                        </a>
+                    <?php endif; ?>
+                    <?php if ($user_level <= 3 && !empty($selected_kec)): ?>
+                        <a href="<?php echo site_url("sip/rekap_kecamatan?kec_id={$selected_kec}&tahun={$selected_tahun}"); ?>" class="btn btn-sm btn-light-primary fw-bolder">
+                            <i class="fa fa-table me-1"></i> Rekap Semua Desa
                         </a>
                     <?php endif; ?>
                 </div>
@@ -124,12 +167,17 @@
                                 <tr>
                                     <td style="width: 170px;" class="fw-bolder">TP PKK DESA/KEL</td>
                                     <td style="width: 15px;">:</td>
-                                    <td class="fw-bold text-primary"><?php echo htmlspecialchars($info_desa ? strtoupper($info_desa->Nama_Desa) : '-'); ?></td>
+                                    <td class="fw-bold text-primary"><?php echo htmlspecialchars($label_desa); ?></td>
                                 </tr>
                                 <tr>
                                     <td class="fw-bolder">KECAMATAN</td>
                                     <td>:</td>
-                                    <td class="fw-bold"><?php echo htmlspecialchars($info_kec ? strtoupper($info_kec->Nama_Kecamatan) : '-'); ?></td>
+                                    <td class="fw-bold"><?php echo htmlspecialchars($label_kec); ?></td>
+                                </tr>
+                                <tr>
+                                    <td class="fw-bolder">DUSUN / LINGKUNGAN</td>
+                                    <td>:</td>
+                                    <td class="fw-bold"><?php echo htmlspecialchars($label_dusun); ?></td>
                                 </tr>
                             </table>
                         </div>
@@ -156,6 +204,12 @@
                         <thead class="bg-primary text-white fw-bolder">
                             <tr>
                                 <th class="text-center align-middle" style="width: 50px;">NO</th>
+                                <?php if ($show_col_kec): ?>
+                                <th class="text-start align-middle" style="min-width: 130px;">KECAMATAN</th>
+                                <?php endif; ?>
+                                <?php if ($show_col_desa): ?>
+                                <th class="text-start align-middle" style="min-width: 130px;">DESA / KELURAHAN</th>
+                                <?php endif; ?>
                                 <th class="text-start align-middle" style="min-width: 160px;">NAMA DUSUN / LINGKUNGAN</th>
                                 <th class="text-center align-middle">TAHUN</th>
                                 <th class="text-center align-middle">JUML RW</th>
@@ -178,10 +232,21 @@
                             ?>
                                 <tr>
                                     <td><?php echo $no++; ?></td>
+                                    <?php if ($show_col_kec): ?>
+                                    <td class="text-start fs-7"><?php echo htmlspecialchars(!empty($item->Nama_Kecamatan) ? $item->Nama_Kecamatan : '-'); ?></td>
+                                    <?php endif; ?>
+                                    <?php if ($show_col_desa): ?>
+                                    <td class="text-start fs-7"><?php echo htmlspecialchars(!empty($item->Nama_Desa) ? $item->Nama_Desa : '-'); ?></td>
+                                    <?php endif; ?>
                                     <td class="text-start fw-bolder text-dark">
-                                        <i class="fa fa-map-marker text-danger me-2"></i><?php echo htmlspecialchars(!empty($item->nama_dusun) ? $item->nama_dusun : ($item->Nama_Desa ? $item->Nama_Desa : ($info_desa ? $info_desa->Nama_Desa : '-'))); ?>
+                                        <i class="fa fa-map-marker text-danger me-2"></i><?php echo htmlspecialchars(!empty($item->nama_dusun) ? $item->nama_dusun : (!empty($item->Nama_Desa) ? $item->Nama_Desa : '-')); ?>
                                     </td>
-                                    <td><span class="badge badge-light-dark fw-bold fs-7"><?php echo $item->tahun; ?></span></td>
+                                    <td>
+                                        <span class="badge badge-light-dark fw-bold fs-7"><?php echo $item->tahun; ?></span>
+                                        <?php if (!empty($item->jumlah_periode) && $item->jumlah_periode > 1): ?>
+                                        <div class="text-muted fs-8">terbaru dari <?php echo $item->jumlah_periode; ?> tahun</div>
+                                        <?php endif; ?>
+                                    </td>
                                     <td><span class="badge badge-light-primary fw-bold fs-7"><?php echo number_format($item->jml_rw, 0, ',', '.'); ?> RW</span></td>
                                     <td><span class="badge badge-light-info fw-bold fs-7"><?php echo number_format($item->jml_rt, 0, ',', '.'); ?> RT</span></td>
                                     <td><span class="badge badge-light-warning fw-bold fs-7"><?php echo number_format($item->jml_dasawisma, 0, ',', '.'); ?></span></td>
@@ -207,7 +272,7 @@
                                             </button>
 
                                             <!-- Tombol Hapus / Delete -->
-                                            <a href="<?php echo site_url("sip/sip7_delete/{$item->id}?kec_id={$selected_kec}&desa_id={$selected_desa}&tahun={$selected_tahun}"); ?>" class="btn btn-sm btn-danger px-2 py-1 fw-bold fs-8" title="Hapus Data" onclick="return confirm('Apakah Anda yakin ingin menghapus data catatan warga ini?')">
+                                            <a href="<?php echo site_url("sip/sip7_delete/{$item->id}?{$filter_qs}"); ?>" class="btn btn-sm btn-danger px-2 py-1 fw-bold fs-8" title="Hapus Data" onclick="return confirm('Apakah Anda yakin ingin menghapus data catatan warga ini?')">
                                                 <i class="fa fa-trash me-1"></i> Hapus
                                             </a>
                                         </div>
@@ -353,7 +418,16 @@
                             </div>
                             <div class="col-md-3">
                                 <label class="fs-7 fw-bold mb-1">Nama Dusun / Lingkungan</label>
-                                <input type="text" class="form-control form-control-sm form-control-solid" name="nama_dusun" id="crud_nama_dusun" placeholder="Contoh: Dusun 1 / Lingkungan" />
+                                <?php if (!empty($dusun_list)): ?>
+                                    <select class="form-select form-select-sm form-select-solid" name="nama_dusun" id="crud_nama_dusun">
+                                        <option value="">-- Pilih Dusun / Lingkungan --</option>
+                                        <?php foreach ($dusun_list as $dusun): ?>
+                                            <option value="<?php echo htmlspecialchars($dusun->dusun); ?>"><?php echo htmlspecialchars($dusun->dusun); ?></option>
+                                        <?php endforeach; ?>
+                                    </select>
+                                <?php else: ?>
+                                    <input type="text" class="form-control form-control-sm form-control-solid" name="nama_dusun" id="crud_nama_dusun" placeholder="Contoh: Dusun 1 / Lingkungan" />
+                                <?php endif; ?>
                             </div>
                             <div class="col-md-3">
                                 <label class="required fs-7 fw-bold mb-1">Tahun Pendataan</label>
@@ -570,6 +644,24 @@
 </div>
 
 <script>
+// Set nilai dusun pada form; bila tidak ada di daftar master, tambahkan opsi sementara
+function setDusunValue(value) {
+    var el = document.getElementById('crud_nama_dusun');
+    if (el.tagName === 'SELECT') {
+        var found = false;
+        for (var i = 0; i < el.options.length; i++) {
+            if (el.options[i].value === value) { found = true; break; }
+        }
+        if (!found && value) {
+            var opt = document.createElement('option');
+            opt.value = value;
+            opt.textContent = value;
+            el.appendChild(opt);
+        }
+    }
+    el.value = value || '';
+}
+
 function openModalDetail(item) {
     var namaWilayah = item.nama_dusun ? item.nama_dusun : (item.Nama_Desa ? item.Nama_Desa : '<?php echo htmlspecialchars($info_desa ? $info_desa->Nama_Desa : "-"); ?>');
     document.getElementById('detail_modal_title').innerHTML = '<i class="fa fa-file-text-o text-white me-2"></i> Detail Catatan Warga: ' + namaWilayah + ' (Tahun ' + item.tahun + ')';
@@ -649,6 +741,7 @@ function openModalDetail(item) {
 function openModalTambah() {
     document.getElementById('form_sip7').reset();
     document.getElementById('crud_id').value = '';
+    setDusunValue('<?php echo htmlspecialchars($selected_dusun, ENT_QUOTES); ?>');
     document.getElementById('crud_jml_rw').value = '<?php echo $master_counts->jml_rw; ?>';
     document.getElementById('crud_jml_rt').value = '<?php echo $master_counts->jml_rt; ?>';
     document.getElementById('crud_jml_dasawisma').value = '<?php echo $master_counts->jml_dasawisma; ?>';
@@ -660,7 +753,7 @@ function openModalTambah() {
 function openModalEdit(item) {
     document.getElementById('form_sip7').reset();
     document.getElementById('crud_id').value = item.id;
-    document.getElementById('crud_nama_dusun').value = item.nama_dusun || '';
+    setDusunValue(item.nama_dusun || '');
     document.getElementById('crud_tahun').value = item.tahun;
 
     document.getElementById('crud_jml_rw').value = item.jml_rw || 0;

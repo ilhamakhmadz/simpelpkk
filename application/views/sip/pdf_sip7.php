@@ -66,15 +66,42 @@
     </style>
 </head>
 <body>
+<?php
+// Tiap desa dicetak pada halaman sendiri saat filter "Semua Desa" dipilih.
+$cetak = !empty($cetak_units) ? $cetak_units : array(array(
+    'label_desa'    => $label_desa,
+    'label_kec'     => $label_kec,
+    'label_dusun'   => $label_dusun,
+    'label_periode' => $label_periode,
+    'show_col_desa' => !empty($show_col_desa),
+    'show_col_kec'  => !empty($show_col_kec),
+    'rows'          => !empty($catatan_warga) ? $catatan_warga : array()
+));
+$total_cetak = count($cetak);
+foreach ($cetak as $idx_cetak => $unit):
+    $label_desa    = $unit['label_desa'];
+    $label_kec     = $unit['label_kec'];
+    $label_dusun   = $unit['label_dusun'];
+    $label_periode = $unit['label_periode'];
+    $show_col_desa = $unit['show_col_desa'];
+    $show_col_kec  = $unit['show_col_kec'];
+    $catatan_warga = $unit['rows'];
+?>
 
     <div class="header-title">CATATAN DATA DAN KEGIATAN WARGA TP PKK</div>
-    <div class="header-subtitle">DESA/KELURAHAN TAHUN <?php echo $tahun; ?></div>
+    <div class="header-subtitle"><?php echo htmlspecialchars(strtoupper($label_desa) . ' - ' . strtoupper($label_periode)); ?></div>
+    <?php if (!empty($all_tahun)): ?>
+    <div style="text-align: center; font-size: 8pt; margin: -8px 0 10px;">Setiap baris memakai snapshot tahun terakhir dusun tersebut, tanda [...] menunjukkan tahun sumber data.</div>
+    <?php endif; ?>
+    <?php if ($total_cetak > 1): ?>
+    <div style="text-align: center; font-size: 8pt; margin: -8px 0 10px;">Halaman <?php echo $idx_cetak + 1; ?> dari <?php echo $total_cetak; ?> desa.</div>
+    <?php endif; ?>
 
     <table class="meta-table">
         <tr>
             <td style="width: 15%; font-weight: bold;">TP PKK DESA/KEL</td>
             <td style="width: 2%;">:</td>
-            <td style="width: 40%;"><?php echo htmlspecialchars($info_desa ? strtoupper($info_desa->Nama_Desa) : '................................'); ?></td>
+            <td style="width: 40%;"><?php echo htmlspecialchars($label_desa); ?></td>
             <td style="width: 15%; font-weight: bold;">KAB/KOTA</td>
             <td style="width: 2%;">:</td>
             <td style="width: 26%;">KABUPATEN BANDUNG</td>
@@ -82,10 +109,15 @@
         <tr>
             <td style="font-weight: bold;">KECAMATAN</td>
             <td>:</td>
-            <td><?php echo htmlspecialchars($info_kec ? strtoupper($info_kec->Nama_Kecamatan) : '................................'); ?></td>
+            <td><?php echo htmlspecialchars($label_kec); ?></td>
             <td style="font-weight: bold;">PROVINSI</td>
             <td>:</td>
             <td>JAWA BARAT</td>
+        </tr>
+        <tr>
+            <td style="font-weight: bold;">DUSUN/LINGKUNGAN</td>
+            <td>:</td>
+            <td colspan="4"><?php echo htmlspecialchars($label_dusun); ?></td>
         </tr>
     </table>
 
@@ -94,7 +126,7 @@
             <!-- Baris 1 -->
             <tr>
                 <th rowspan="3" style="width: 18px;">NO</th>
-                <th rowspan="3" style="width: 80px;">DESA / KELURAHAN</th>
+                <th rowspan="3" style="width: 80px;">NAMA DUSUN / LINGKUNGAN</th>
                 <th rowspan="3" style="width: 22px;">JUML RW</th>
                 <th rowspan="3" style="width: 22px;">JUML RT</th>
                 <th rowspan="3" style="width: 28px;">JUML DASAWISMA</th>
@@ -193,7 +225,15 @@
             ?>
                 <tr>
                     <td><?php echo $no++; ?></td>
-                    <td class="text-left bold"><?php echo htmlspecialchars($item->Nama_Desa ? $item->Nama_Desa : ($info_desa ? $info_desa->Nama_Desa : '-')); ?></td>
+                    <td class="text-left bold"><?php
+                        $nama_baris = !empty($item->nama_dusun) ? $item->nama_dusun : (!empty($item->Nama_Desa) ? $item->Nama_Desa : '-');
+                        $tambahan = array();
+                        if (!empty($show_col_desa) && !empty($item->Nama_Desa)) { $tambahan[] = $item->Nama_Desa; }
+                        if (!empty($show_col_kec) && !empty($item->Nama_Kecamatan)) { $tambahan[] = $item->Nama_Kecamatan; }
+                        if ($tambahan) { $nama_baris .= ' (' . implode(', ', $tambahan) . ')'; }
+                        if (!empty($all_tahun) && !empty($item->tahun)) { $nama_baris .= ' [' . $item->tahun . ']'; }
+                        echo htmlspecialchars($nama_baris);
+                    ?></td>
                     <td><?php echo $item->jml_rw; ?></td>
                     <td><?php echo $item->jml_rt; ?></td>
                     <td><?php echo $item->jml_dasawisma; ?></td>
@@ -273,6 +313,11 @@
         </tbody>
         <?php endif; ?>
     </table>
-
+<?php
+    if ($idx_cetak < $total_cetak - 1) {
+        echo '<div style="page-break-after: always;"></div>';
+    }
+endforeach;
+?>
 </body>
 </html>

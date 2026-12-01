@@ -13,7 +13,22 @@
     </style>
 </head>
 <body>
-<table>
+<?php
+// Satu halaman rekap per kecamatan saat "Semua Kecamatan" dipilih dari halaman Catatan.
+$cetak = !empty($cetak_units) ? $cetak_units : array(array(
+    'nama_kecamatan' => $info_kec ? $info_kec->Nama_Kecamatan : '',
+    'nama_bulan'     => $nama_bulan,
+    'tahun'          => $tahun,
+    'rows'           => !empty($rekap_kecamatan) ? $rekap_kecamatan : array()
+));
+$total_cetak = count($cetak);
+foreach ($cetak as $idx_cetak => $unit):
+    $info_kec = (object) array('Nama_Kecamatan' => $unit['nama_kecamatan']);
+    $nama_bulan = $unit['nama_bulan'];
+    $tahun = $unit['tahun'];
+    $rekap_kecamatan = $unit['rows'];
+?>
+<table style="<?php echo $idx_cetak > 0 ? 'page-break-before: always;' : ''; ?>">
     <tr>
         <td colspan="19" class="bold" style="text-align:center; font-size:11pt;">REKAPITULASI DATA/BUKU CATATAN IBU HAMIL, MELAHIRKAN, NIFAS, IBU MENINGGAL, KELAHIRAN BAYI, BAYI MENINGGAL DAN KEMATIAN BALITA PADA TINGKAT TP PKK KECAMATAN</td>
     </tr>
@@ -24,6 +39,12 @@
         <td colspan="6" class="text-left">KAB/KOTA: KABUPATEN BANDUNG</td>
         <td colspan="13" class="text-left">KECAMATAN: <?php echo htmlspecialchars($info_kec ? strtoupper($info_kec->Nama_Kecamatan) : '-'); ?> &nbsp;&nbsp; PROVINSI: JAWA BARAT</td>
     </tr>
+    <?php if (!empty($is_rekap_periode)): ?>
+    <tr><td colspan="19" style="text-align:center; font-weight:normal;">Angka merupakan gabungan <?php echo htmlspecialchars(strtoupper($label_periode)); ?>.</td></tr>
+    <?php endif; ?>
+    <?php if ($total_cetak > 1): ?>
+    <tr><td colspan="19" style="text-align:center; font-weight:normal;">Halaman <?php echo $idx_cetak + 1; ?> dari <?php echo $total_cetak; ?> kecamatan.</td></tr>
+    <?php endif; ?>
     <tr><td colspan="19"></td></tr>
 
     <!-- Header Kolom -->
@@ -124,5 +145,6 @@
         <tr><td colspan="19">Tidak ada data.</td></tr>
     <?php endif; ?>
 </table>
+<?php endforeach; ?>
 </body>
 </html>

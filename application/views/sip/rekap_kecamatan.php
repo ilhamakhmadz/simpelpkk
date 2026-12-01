@@ -62,6 +62,9 @@
                     <a href="<?php echo site_url("sip/rekap_kecamatan_pdf?kec_id={$selected_kec}&tahun={$selected_tahun}"); ?>" target="_blank" class="btn btn-sm btn-light-danger fw-bolder">
                         <i class="fa fa-file-pdf-o me-1"></i> Cetak PDF
                     </a>
+                    <a href="<?php echo site_url("sip/sip7?kec_id={$selected_kec}&tahun={$selected_tahun}"); ?>" class="btn btn-sm btn-light-primary fw-bolder">
+                        <i class="fa fa-list me-1"></i> Detail per Desa
+                    </a>
                 </div>
             </div>
 

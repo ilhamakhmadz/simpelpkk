@@ -25,7 +25,7 @@
                 </h3>
             </div>
             <div class="card-body">
-                <form action="<?php echo site_url('sip/sip6'); ?>" method="get" class="form row align-items-end g-3">
+                <form action="<?php echo site_url('sip/rekap_ibu_bayi_kecamatan'); ?>" method="get" class="form row align-items-end g-3">
                     <?php if ($user_level < 3): ?>
                         <div class="col-md-4">
                             <label class="fs-6 fw-bold text-gray-700 mb-2">Kecamatan</label>
@@ -89,6 +89,9 @@
                     </a>
                     <a href="<?php echo site_url("sip/rekap_ibu_bayi_kecamatan_pdf?kec_id={$selected_kec}&bulan={$selected_bulan}&tahun={$selected_tahun}"); ?>" target="_blank" class="btn btn-sm btn-light-danger fw-bolder">
                         <i class="fa fa-file-pdf-o me-1"></i> Cetak PDF
+                    </a>
+                    <a href="<?php echo site_url("sip/sip6?kec_id={$selected_kec}&bulan={$selected_bulan}&tahun={$selected_tahun}"); ?>" class="btn btn-sm btn-light-primary fw-bolder">
+                        <i class="fa fa-list me-1"></i> Detail per Desa
                     </a>
                 </div>
             </div>

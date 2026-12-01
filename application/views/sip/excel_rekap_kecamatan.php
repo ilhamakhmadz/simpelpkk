@@ -12,7 +12,21 @@
     </style>
 </head>
 <body>
-    <table style="border: none; margin-bottom: 15px;">
+<?php
+// Satu halaman rekap per kecamatan saat "Semua Kecamatan" dipilih dari halaman Catatan.
+$cetak = !empty($cetak_units) ? $cetak_units : array(array(
+    'nama_kecamatan' => $info_kec ? $info_kec->Nama_Kecamatan : '',
+    'nama_bulan'     => isset($nama_bulan) ? $nama_bulan : '',
+    'tahun'          => $tahun,
+    'rows'           => !empty($rekap_kecamatan) ? $rekap_kecamatan : array()
+));
+$total_cetak = count($cetak);
+foreach ($cetak as $idx_cetak => $unit):
+    $info_kec = (object) array('Nama_Kecamatan' => $unit['nama_kecamatan']);
+    $tahun = $unit['tahun'];
+    $rekap_kecamatan = $unit['rows'];
+?>
+    <table style="border: none; margin-bottom: 15px;<?php echo $idx_cetak > 0 ? ' page-break-before: always;' : ''; ?>">
         <tr><th colspan="35" style="border: none; font-size: 14pt;">REKAPITULASI CATATAN DATA DAN KEGIATAN WARGA TP PKK</th></tr>
         <tr><th colspan="35" style="border: none; font-size: 12pt;">KECAMATAN TAHUN <?php echo $tahun; ?></th></tr>
         <tr><td colspan="35" style="border: none;"></td></tr>
@@ -32,6 +46,12 @@
             <td style="border: none;">:</td>
             <td colspan="16" style="border: none; text-align: left;"><?php echo $tahun; ?></td>
         </tr>
+        <?php if (!empty($all_tahun)): ?>
+        <tr><th colspan="35" style="border: none; font-size: 10pt; font-weight: normal; text-align: center;">Setiap desa memakai gabungan snapshot tahun terakhir tiap dusun.</th></tr>
+        <?php endif; ?>
+        <?php if ($total_cetak > 1): ?>
+        <tr><th colspan="35" style="border: none; font-size: 10pt; font-weight: normal; text-align: center;">Halaman <?php echo $idx_cetak + 1; ?> dari <?php echo $total_cetak; ?> kecamatan.</th></tr>
+        <?php endif; ?>
         <tr><td colspan="35" style="border: none;"></td></tr>
     </table>
 
@@ -101,5 +121,6 @@
             <tr><td colspan="35">Tidak ada data.</td></tr></tbody>
         <?php endif; ?>
     </table>
+<?php endforeach; ?>
 </body>
 </html>

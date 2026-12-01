@@ -19,9 +19,30 @@
     </style>
 </head>
 <body>
+<?php
+// Satu halaman rekap per kecamatan saat "Semua Kecamatan" dipilih dari halaman Catatan.
+$cetak = !empty($cetak_units) ? $cetak_units : array(array(
+    'nama_kecamatan' => $info_kec ? $info_kec->Nama_Kecamatan : '',
+    'nama_bulan'     => $nama_bulan,
+    'tahun'          => $tahun,
+    'rows'           => !empty($rekap_kecamatan) ? $rekap_kecamatan : array()
+));
+$total_cetak = count($cetak);
+foreach ($cetak as $idx_cetak => $unit):
+    $info_kec = (object) array('Nama_Kecamatan' => $unit['nama_kecamatan']);
+    $nama_bulan = $unit['nama_bulan'];
+    $tahun = $unit['tahun'];
+    $rekap_kecamatan = $unit['rows'];
+?>
     <div class="header-title">REKAPITULASI DATA/BUKU CATATAN</div>
     <div class="header-title">IBU HAMIL, MELAHIRKAN, NIFAS, IBU MENINGGAL, KELAHIRAN BAYI, BAYI MENINGGAL DAN</div>
     <div class="header-title" style="margin-bottom: 10px;">KEMATIAN BALITA PADA TINGKAT TP PKK KECAMATAN</div>
+    <?php if (!empty($is_rekap_periode)): ?>
+    <div style="text-align: center; font-size: 8pt; margin: -6px 0 8px;">Angka merupakan gabungan <strong><?php echo htmlspecialchars(strtoupper($label_periode)); ?></strong>.</div>
+    <?php endif; ?>
+    <?php if ($total_cetak > 1): ?>
+    <div style="text-align: center; font-size: 8pt; margin: -6px 0 8px;">Halaman <?php echo $idx_cetak + 1; ?> dari <?php echo $total_cetak; ?> kecamatan.</div>
+    <?php endif; ?>
 
     <table class="meta-table">
         <tr>
@@ -157,5 +178,11 @@
         </tbody>
         <?php endif; ?>
     </table>
+<?php
+    if ($idx_cetak < $total_cetak - 1) {
+        echo '<div style="page-break-after: always;"></div>';
+    }
+endforeach;
+?>
 </body>
 </html>

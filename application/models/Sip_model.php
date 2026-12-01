@@ -123,20 +123,20 @@ class Sip_model extends MY_Model
         if ($level == 'kecamatan') {
             $this->db->select('master_kecamatan.Nama_Kecamatan as wilayah');
             $this->db->join('master_kecamatan', 'master_kecamatan.Kd_Kec = posyandu.kode_kecamatan', 'left');
-            $this->db->group_by('posyandu.kode_kecamatan');
+            $this->db->group_by(array('posyandu.kode_kecamatan', 'master_kecamatan.Nama_Kecamatan'));
             if ($level_id >= 3) $this->db->where('posyandu.kode_kecamatan', $kec_id);
         } elseif ($level == 'desa') {
             $this->db->select('master_desa.Nama_Desa as wilayah, master_kecamatan.Nama_Kecamatan as parent');
             $this->db->join('master_desa', 'master_desa.Kd_Desa = posyandu.kode_desa', 'left');
             $this->db->join('master_kecamatan', 'master_kecamatan.Kd_Kec = posyandu.kode_kecamatan', 'left');
-            $this->db->group_by('posyandu.kode_desa');
+            $this->db->group_by(array('posyandu.kode_desa', 'master_desa.Nama_Desa', 'master_kecamatan.Nama_Kecamatan'));
             if ($level_id >= 3) $this->db->where('posyandu.kode_kecamatan', $kec_id);
             if ($level_id >= 4) $this->db->where('posyandu.kode_desa', $desa_id);
         } elseif ($level == 'dusun') {
             $this->db->select('master_dusun.dusun as wilayah, master_desa.Nama_Desa as parent');
             $this->db->join('master_dusun', 'master_dusun.id = posyandu.dusun_id', 'left');
             $this->db->join('master_desa', 'master_desa.Kd_Desa = posyandu.kode_desa', 'left');
-            $this->db->group_by('posyandu.dusun_id');
+            $this->db->group_by(array('posyandu.dusun_id', 'master_dusun.dusun', 'master_desa.Nama_Desa'));
             if ($level_id >= 3) $this->db->where('posyandu.kode_kecamatan', $kec_id);
             if ($level_id >= 4) $this->db->where('posyandu.kode_desa', $desa_id);
         }
@@ -166,20 +166,20 @@ class Sip_model extends MY_Model
         if ($level == 'kecamatan') {
             $this->db->select('master_kecamatan.Nama_Kecamatan as wilayah');
             $this->db->join('master_kecamatan', 'master_kecamatan.Kd_Kec = posyandu.kode_kecamatan', 'left');
-            $this->db->group_by('posyandu.kode_kecamatan');
+            $this->db->group_by(array('posyandu.kode_kecamatan', 'master_kecamatan.Nama_Kecamatan'));
             if ($level_id >= 3) $this->db->where('posyandu.kode_kecamatan', $kec_id);
         } elseif ($level == 'desa') {
             $this->db->select('master_desa.Nama_Desa as wilayah, master_kecamatan.Nama_Kecamatan as parent');
             $this->db->join('master_desa', 'master_desa.Kd_Desa = posyandu.kode_desa', 'left');
             $this->db->join('master_kecamatan', 'master_kecamatan.Kd_Kec = posyandu.kode_kecamatan', 'left');
-            $this->db->group_by('posyandu.kode_desa');
+            $this->db->group_by(array('posyandu.kode_desa', 'master_desa.Nama_Desa', 'master_kecamatan.Nama_Kecamatan'));
             if ($level_id >= 3) $this->db->where('posyandu.kode_kecamatan', $kec_id);
             if ($level_id >= 4) $this->db->where('posyandu.kode_desa', $desa_id);
         } elseif ($level == 'dusun') {
             $this->db->select('master_dusun.dusun as wilayah, master_desa.Nama_Desa as parent');
             $this->db->join('master_dusun', 'master_dusun.id = posyandu.dusun_id', 'left');
             $this->db->join('master_desa', 'master_desa.Kd_Desa = posyandu.kode_desa', 'left');
-            $this->db->group_by('posyandu.dusun_id');
+            $this->db->group_by(array('posyandu.dusun_id', 'master_dusun.dusun', 'master_desa.Nama_Desa'));
             if ($level_id >= 3) $this->db->where('posyandu.kode_kecamatan', $kec_id);
             if ($level_id >= 4) $this->db->where('posyandu.kode_desa', $desa_id);
         }
@@ -362,9 +362,10 @@ class Sip_model extends MY_Model
 
     /**
      * Get Catatan Data dan Kegiatan Warga TP PKK Desa/Kelurahan
-     * Mengambil data baru langsung dari tabel catatan_warga_tp_pkk (total per desa, bukan per dusun)
+     * Mengambil data baru langsung dari tabel catatan_warga_tp_pkk
+     * $nama_dusun opsional: bila diisi hanya data dusun/lingkungan tersebut yang diambil
      */
-    public function get_catatan_warga_desa($kode_desa, $tahun)
+    public function get_catatan_warga_desa($kode_desa, $tahun, $nama_dusun = null)
     {
         $this->db->select('c.*, md.Nama_Desa, mk.Nama_Kecamatan');
         $this->db->from('catatan_warga_tp_pkk c');
@@ -373,6 +374,10 @@ class Sip_model extends MY_Model
         $this->db->where('c.kode_desa', $kode_desa);
         $this->db->where('c.tahun', $tahun);
         $this->db->where('c.visible', 1);
+        if (!empty($nama_dusun)) {
+            $this->db->where('c.nama_dusun', $nama_dusun);
+        }
+        $this->db->order_by('c.nama_dusun', 'ASC');
         $this->db->order_by('c.id', 'DESC');
         return $this->db->get()->result();
     }
@@ -426,23 +431,33 @@ class Sip_model extends MY_Model
         $this->db->where('c.kode_kecamatan', $kode_kecamatan);
         $this->db->where('c.tahun', $tahun);
         $this->db->where('c.visible', 1);
-        $this->db->group_by('c.kode_desa');
+        $this->db->group_by(array('c.kode_desa', 'md.Kd_Desa', 'md.Nama_Desa'));
         $this->db->order_by('md.Nama_Desa', 'ASC');
         return $this->db->get()->result();
     }
 
     /**
      * Ambil jumlah master RW, RT, Dasawisma dari tabel master untuk pengisian form
+     * Bila $dusun_id diisi, jumlah dibatasi hanya untuk dusun tersebut
      */
-    public function get_master_wilayah_counts($kode_desa)
+    public function get_master_wilayah_counts($kode_desa, $dusun_id = null)
     {
         $this->db->where('Kd_Desa', $kode_desa);
+        if (!empty($dusun_id)) {
+            $this->db->where('Kd_Dusun', $dusun_id);
+        }
         $jml_rw = $this->db->count_all_results('master_rw');
 
         $this->db->where('Kd_Desa', $kode_desa);
+        if (!empty($dusun_id)) {
+            $this->db->where('Kd_Dusun', $dusun_id);
+        }
         $jml_rt = $this->db->count_all_results('master_rt');
 
         $this->db->where('Kd_Desa', $kode_desa);
+        if (!empty($dusun_id)) {
+            $this->db->where('Kd_Dusun', $dusun_id);
+        }
         $jml_dasawisma = $this->db->count_all_results('master_dasawisma');
 
         return (object) [
@@ -471,6 +486,212 @@ class Sip_model extends MY_Model
         $this->db->where('visible', 1);
         $this->db->order_by('Nama_Desa', 'ASC');
         return $this->db->get('master_desa')->result();
+    }
+
+    /**
+     * Helper to get list of Dusun / Lingkungan by Desa
+     */
+    public function get_dusun_by_desa($kd_desa)
+    {
+        if (empty($kd_desa)) {
+            return array();
+        }
+        $this->db->where('Kd_Desa', $kd_desa);
+        $this->db->order_by('dusun', 'ASC');
+        return $this->db->get('master_dusun')->result();
+    }
+
+    /**
+     * Helper to get a single Dusun by ID
+     */
+    public function get_dusun_by_id($id)
+    {
+        if (empty($id)) {
+            return null;
+        }
+        $this->db->where('id', $id);
+        return $this->db->get('master_dusun')->row();
+    }
+
+    /**
+     * Daftar desa untuk filter. $kd_kec kosong = semua desa se-kabupaten.
+     */
+    public function get_desa_scope($kd_kec = '')
+    {
+        $this->db->where('visible', 1);
+        if (!empty($kd_kec)) {
+            $this->db->where('Kd_Kec', $kd_kec);
+        }
+        $this->db->order_by('Nama_Desa', 'ASC');
+        return $this->db->get('master_desa')->result();
+    }
+
+    /**
+     * Daftar dusun untuk filter mengikuti scope desa / kecamatan terpilih.
+     * Keduanya kosong (semua kecamatan & semua desa) menghasilkan daftar kosong
+     * karena jumlah dusun se-kabupaten terlalu besar untuk sebuah dropdown.
+     */
+    public function get_dusun_scope($kd_kec = '', $kd_desa = '')
+    {
+        if (!empty($kd_desa)) {
+            return $this->get_dusun_by_desa($kd_desa);
+        }
+        if (empty($kd_kec)) {
+            return array();
+        }
+        $this->db->where('Kd_Kec', $kd_kec);
+        $this->db->order_by('dusun', 'ASC');
+        return $this->db->get('master_dusun')->result();
+    }
+
+    /**
+     * Catatan Ibu Hamil & Bayi untuk semua kombinasi filter wilayah/periode.
+     * Nilai kosong / 0 pada tiap filter berarti "semua". Bila bulan atau tahun
+     * "semua", baris digabung menjadi satu baris rekap per dusun.
+     *
+     * @param array $s kec_id, desa_id, nama_dusun, bulan, tahun
+     * @return array
+     */
+    public function get_catatan_ibu_bayi_by_scope($s)
+    {
+        $this->db->select('c.*, md.Nama_Desa, mk.Nama_Kecamatan');
+        $this->db->from('catatan_ibu_bayi_tp_pkk c');
+        $this->db->join('master_desa md', 'md.Kd_Desa = c.kode_desa', 'left');
+        $this->db->join('master_kecamatan mk', 'mk.Kd_Kec = c.kode_kecamatan', 'left');
+        $this->db->where('c.visible', 1);
+        if (!empty($s['kec_id'])) {
+            $this->db->where('c.kode_kecamatan', $s['kec_id']);
+        }
+        if (!empty($s['desa_id'])) {
+            $this->db->where('c.kode_desa', $s['desa_id']);
+        }
+        if (!empty($s['nama_dusun'])) {
+            $this->db->where('c.nama_dusun', $s['nama_dusun']);
+        }
+        if (!empty($s['bulan'])) {
+            $this->db->where('c.bulan', (int) $s['bulan']);
+        }
+        if (!empty($s['tahun'])) {
+            $this->db->where('c.tahun', (int) $s['tahun']);
+        }
+        $this->db->order_by('mk.Nama_Kecamatan', 'ASC');
+        $this->db->order_by('md.Nama_Desa', 'ASC');
+        $this->db->order_by('c.nama_dusun', 'ASC');
+        $this->db->order_by('c.tahun', 'ASC');
+        $this->db->order_by('c.bulan', 'ASC');
+        $rows = $this->db->get()->result();
+
+        if (!empty($s['bulan']) && !empty($s['tahun'])) {
+            return $rows;
+        }
+
+        return $this->gabung_periode($rows, array(
+            'ibu_hamil', 'ibu_melahirkan', 'ibu_nifas', 'ibu_meninggal',
+            'bayi_lahir_l', 'bayi_lahir_p', 'bayi_akte_ada', 'bayi_akte_tidak',
+            'bayi_meninggal_l', 'bayi_meninggal_p', 'balita_meninggal_l', 'balita_meninggal_p'
+        ), array('jml_rw', 'jml_rt', 'jml_dasawisma'));
+    }
+
+    /**
+     * Catatan Kegiatan Warga untuk semua kombinasi filter wilayah/tahun.
+     * Tabel ini adalah snapshot tahunan (tanpa kolom bulan), sehingga pilihan
+     * "Semua Tahun" memakai nilai tahun terakhir tiap dusun, bukan penjumlahan.
+     *
+     * @param array $s kec_id, desa_id, nama_dusun, tahun
+     * @return array
+     */
+    public function get_catatan_warga_by_scope($s)
+    {
+        $this->db->select('c.*, md.Nama_Desa, mk.Nama_Kecamatan');
+        $this->db->from('catatan_warga_tp_pkk c');
+        $this->db->join('master_desa md', 'md.Kd_Desa = c.kode_desa', 'left');
+        $this->db->join('master_kecamatan mk', 'mk.Kd_Kec = c.kode_kecamatan', 'left');
+        $this->db->where('c.visible', 1);
+        if (!empty($s['kec_id'])) {
+            $this->db->where('c.kode_kecamatan', $s['kec_id']);
+        }
+        if (!empty($s['desa_id'])) {
+            $this->db->where('c.kode_desa', $s['desa_id']);
+        }
+        if (!empty($s['nama_dusun'])) {
+            $this->db->where('c.nama_dusun', $s['nama_dusun']);
+        }
+        if (!empty($s['tahun'])) {
+            $this->db->where('c.tahun', (int) $s['tahun']);
+        }
+        $this->db->order_by('mk.Nama_Kecamatan', 'ASC');
+        $this->db->order_by('md.Nama_Desa', 'ASC');
+        $this->db->order_by('c.nama_dusun', 'ASC');
+        $this->db->order_by('c.tahun', 'ASC');
+        $rows = $this->db->get()->result();
+
+        if (!empty($s['tahun'])) {
+            return $rows;
+        }
+
+        return $this->gabung_periode($rows, array(), array(), 'terbaru');
+    }
+
+    /**
+     * Gabung beberapa baris periode menjadi satu baris per dusun.
+     * $jumlah dijumlah, $maks diambil nilai tertingginya (data stok agar tidak
+     * berlipat jumlah periode), mode 'terbaru' memakai baris periode terakhir.
+     */
+    private function gabung_periode($rows, $jumlah = array(), $maks = array(), $mode = 'jumlah')
+    {
+        $groups = array();
+        foreach ($rows as $r) {
+            $key = $r->kode_kecamatan . '|' . $r->kode_desa . '|' . trim((string) $r->nama_dusun);
+            if (!isset($groups[$key])) {
+                $groups[$key] = array();
+            }
+            $groups[$key][] = $r;
+        }
+
+        $result = array();
+        foreach ($groups as $list) {
+            $terakhir = $list[count($list) - 1];
+            $c = clone $terakhir;
+
+            if ($mode !== 'terbaru') {
+                $c = clone $list[0];
+                foreach ($jumlah as $col) {
+                    $c->{$col} = 0;
+                }
+                foreach ($maks as $col) {
+                    $c->{$col} = 0;
+                }
+                foreach ($list as $r) {
+                    foreach ($jumlah as $col) {
+                        $c->{$col} += (int) $r->{$col};
+                    }
+                    foreach ($maks as $col) {
+                        $c->{$col} = max((int) $c->{$col}, (int) $r->{$col});
+                    }
+                }
+                $c->keterangan = '';
+                foreach ($list as $r) {
+                    if (trim((string) $r->keterangan) !== '') {
+                        $c->keterangan = $r->keterangan;
+                        break;
+                    }
+                }
+                // Baris hasil gabungan tidak lagi mewakili satu record tunggal
+                $c->id = 0;
+                $c->tahun = 0;
+                if (property_exists($c, 'bulan')) {
+                    $c->bulan = 0;
+                }
+            }
+
+            $c->is_rekap = 1;
+            $c->jumlah_periode = count($list);
+            $c->periode_awal = (int) $list[0]->tahun;
+            $c->periode_akhir = (int) $terakhir->tahun;
+            $result[] = $c;
+        }
+
+        return $result;
     }
 
     /**
@@ -515,8 +736,9 @@ class Sip_model extends MY_Model
 
     /**
      * Get Catatan Ibu Hamil, Melahirkan, Nifas, Bayi & Balita TP PKK Desa/Kelurahan
+     * $nama_dusun opsional: bila diisi hanya data dusun/lingkungan tersebut yang diambil
      */
-    public function get_catatan_ibu_bayi($kode_desa, $bulan, $tahun)
+    public function get_catatan_ibu_bayi($kode_desa, $bulan, $tahun, $nama_dusun = null)
     {
         $this->db->select('c.*, md.Nama_Desa, mk.Nama_Kecamatan');
         $this->db->from('catatan_ibu_bayi_tp_pkk c');
@@ -526,6 +748,10 @@ class Sip_model extends MY_Model
         $this->db->where('c.bulan', $bulan);
         $this->db->where('c.tahun', $tahun);
         $this->db->where('c.visible', 1);
+        if (!empty($nama_dusun)) {
+            $this->db->where('c.nama_dusun', $nama_dusun);
+        }
+        $this->db->order_by('c.nama_dusun', 'ASC');
         $this->db->order_by('c.id', 'DESC');
         return $this->db->get()->result();
     }
@@ -592,8 +818,130 @@ class Sip_model extends MY_Model
         $this->db->where('c.bulan', $bulan);
         $this->db->where('c.tahun', $tahun);
         $this->db->where('c.visible', 1);
-        $this->db->group_by('c.kode_desa');
+        $this->db->group_by(array('c.kode_desa', 'md.Kd_Desa', 'md.Nama_Desa'));
         $this->db->order_by('md.Nama_Desa', 'ASC');
         return $this->db->get()->result();
+    }
+
+    /**
+     * Daftar kolom yang dijumlahkan saat baris dusun diringkas ke tingkat desa.
+     *
+     * @param string $jenis 'ibu_bayi' | 'warga'
+     * @return array
+     */
+    private function kolom_cetak_satuan($jenis)
+    {
+        if ($jenis === 'ibu_bayi') {
+            return array(
+                'jml_rw', 'jml_rt', 'jml_dasawisma',
+                'ibu_hamil', 'ibu_melahirkan', 'ibu_nifas', 'ibu_meninggal',
+                'bayi_lahir_l', 'bayi_lahir_p', 'bayi_akte_ada', 'bayi_akte_tidak',
+                'bayi_meninggal_l', 'bayi_meninggal_p',
+                'balita_meninggal_l', 'balita_meninggal_p'
+            );
+        }
+
+        return array(
+            'jml_rw', 'jml_rt', 'jml_dasawisma', 'jml_krt', 'jml_kk',
+            'total_l', 'total_p', 'balita_l', 'balita_p', 'pus', 'wus',
+            'ibu_hamil', 'ibu_menyusui', 'lansia', 'buta', 'buta_l', 'buta_p',
+            'sehat_layak_huni', 'tidak_sehat_layak_huni', 'tempat_sampah', 'spal',
+            'pdam', 'sumur', 'sungai', 'dll', 'jamban', 'beras', 'non_beras',
+            'up2k', 'pemanfaatan_tanah', 'industri_rumah_tangga', 'kesling'
+        );
+    }
+
+    /**
+     * Bagi baris per dusun menjadi unit per desa untuk cetak format
+     * desa/kelurahan. Baris tidak diubah, hanya dikelompokkan, agar tiap desa
+     * bisa dicetak pada halaman sendiri.
+     *
+     * @param array $rows baris hasil get_catatan_*_by_scope()
+     * @return array
+     */
+    public function unit_cetak_desa($rows)
+    {
+        $units = array();
+        foreach ($rows as $r) {
+            $key = $r->kode_kecamatan . '|' . $r->kode_desa;
+            if (!isset($units[$key])) {
+                $units[$key] = array(
+                    'kode_kecamatan' => $r->kode_kecamatan,
+                    'nama_kecamatan' => isset($r->Nama_Kecamatan) ? $r->Nama_Kecamatan : '',
+                    'kode_desa'      => $r->kode_desa,
+                    'nama_desa'      => isset($r->Nama_Desa) ? $r->Nama_Desa : '',
+                    'rows'           => array()
+                );
+            }
+            $units[$key]['rows'][] = $r;
+        }
+
+        return array_values($units);
+    }
+
+    /**
+     * Ringkas baris per dusun menjadi baris per desa, lalu kelompokkan per
+     * kecamatan untuk cetak format rekap tingkat kecamatan.
+     *
+     * Baris dusun sudah satu baris per dusun (hasil gabung_periode), jadi
+     * penjumlahan ke tingkat desa aman.
+     *
+     * @param array  $rows
+     * @param string $jenis 'ibu_bayi' | 'warga'
+     * @return array
+     */
+    public function unit_cetak_kecamatan($rows, $jenis)
+    {
+        $kolom = $this->kolom_cetak_satuan($jenis);
+        $per_desa = array();
+
+        foreach ($rows as $r) {
+            $key = $r->kode_kecamatan . '|' . $r->kode_desa;
+            if (!isset($per_desa[$key])) {
+                $d = new stdClass();
+                $d->Kd_Desa = $r->kode_desa;
+                $d->Nama_Desa = isset($r->Nama_Desa) ? $r->Nama_Desa : '';
+                $d->keterangan = '';
+                foreach ($kolom as $col) {
+                    $d->{$col} = 0;
+                }
+                $per_desa[$key] = array(
+                    'info'           => $d,
+                    'kode_kecamatan' => $r->kode_kecamatan,
+                    'nama_kecamatan' => isset($r->Nama_Kecamatan) ? $r->Nama_Kecamatan : '',
+                    'dusun'          => array(),
+                    'baris'          => 0
+                );
+            }
+
+            foreach ($kolom as $col) {
+                $per_desa[$key]['info']->{$col} += (int) $r->{$col};
+            }
+            $per_desa[$key]['baris']++;
+
+            $nama_dusun = trim((string) $r->nama_dusun);
+            if ($nama_dusun !== '' && !in_array($nama_dusun, $per_desa[$key]['dusun'], TRUE)) {
+                $per_desa[$key]['dusun'][] = $nama_dusun;
+            }
+            if (trim((string) $per_desa[$key]['info']->keterangan) === '' && trim((string) $r->keterangan) !== '') {
+                $per_desa[$key]['info']->keterangan = $r->keterangan;
+            }
+        }
+
+        $units = array();
+        foreach ($per_desa as $d) {
+            $d['info']->jml_dusun = $d['dusun'] ? count($d['dusun']) : $d['baris'];
+            $key = $d['kode_kecamatan'];
+            if (!isset($units[$key])) {
+                $units[$key] = array(
+                    'kode_kecamatan' => $d['kode_kecamatan'],
+                    'nama_kecamatan' => $d['nama_kecamatan'],
+                    'rows'           => array()
+                );
+            }
+            $units[$key]['rows'][] = $d['info'];
+        }
+
+        return array_values($units);
     }
 }
