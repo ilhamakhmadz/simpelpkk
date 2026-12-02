@@ -55,6 +55,30 @@ $config['navigation'] = array(
         )
     ),
 
+    'pokja_lama' => array(
+        'title' => 'Kegiatan Pokja PKK (Lama)',
+        'icon' => 'icon-folder',
+        'children' => array(
+            'pokja1_lama' => array(
+                'uri' => 'pokja/pokja_lama/pokja1',
+                'title' => 'Pokja I'
+            ),
+            'pokja2_lama' => array(
+                'uri' => 'pokja/pokja_lama/pokja2',
+                'title' => 'Pokja II'
+            ),
+            'pokja3_lama' => array(
+                'uri' => 'pokja/pokja_lama/pokja3',
+                'title' => 'Pokja III'
+            ),
+            'pokja4_lama' => array(
+                'uri' => 'pokja/pokja_lama/pokja4',
+                'title' => 'Pokja IV'
+            ),
+
+        )
+    ),
+
     'report' => array(
         'title' => 'Report',
         'icon' => 'icon-folder',

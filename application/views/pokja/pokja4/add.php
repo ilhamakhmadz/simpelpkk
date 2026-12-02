@@ -3,6 +3,15 @@
 <div class="card">
 									<!--begin::Form-->
 									<form class="form d-flex flex-center" id="form_add" name="form_add" method="post">
+									<style>
+									/* Sembunyikan field yang tidak masuk format cetak POKJA IV */
+									#form_add div[class*="col-lg"]:has(#kader_penyuluhan_narkoba),
+									#form_add div[class*="col-lg"]:has(#kes_posyandu_terintegrasi),
+									#form_add div[class*="col-lg"]:has(#kes_posyandu_klp),
+									#form_add div[class*="col-lg"]:has(#kes_posyandu_lansia_anggota),
+									#form_add div[class*="col-lg"]:has(#kes_posyandu_lansia_kartu_gratis),
+									#form_add div[class*="col-lg"]:has(#keterangan) { display: none !important; }
+									</style>
 										<div class="card-body mw-800px py-20">
 											<div class="fv-row row ">
 												<div class="col-lg-12 col-md-12">

@@ -141,4 +141,114 @@ class Pokja2 extends Admin_Controller
             ->set_js(assets_url('js/app/pokja/pokja2/detail.js'))
             ->build('pokja/pokja2/detail', $data);
     }
+
+    /**
+     * Ambil nama wilayah TP PKK dari session user.
+     */
+    private function _get_nama_pkk()
+    {
+        $lvl = (int) $this->session->userdata('level_id');
+        $kec_id = $this->session->userdata('kec_id');
+        $desa_id = $this->session->userdata('desa_id');
+        $dusun_id = $this->session->userdata('dusun_id');
+
+        if ($lvl <= 2) {
+            return 'TP PKK KABUPATEN';
+        }
+
+        // Ambil nama kecamatan
+        $nama_kec = '';
+        if ($kec_id) {
+            $q = $this->db->get_where('master_kecamatan', array('Kd_Kec' => $kec_id));
+            if ($q->num_rows()) $nama_kec = $q->row()->Nama_Kecamatan;
+        }
+
+        if ($lvl == 3) {
+            return 'TP PKK KECAMATAN ' . strtoupper($nama_kec);
+        }
+
+        // Ambil nama desa
+        $nama_desa = '';
+        if ($desa_id) {
+            $q = $this->db->get_where('master_desa', array('Kd_Desa' => $desa_id));
+            if ($q->num_rows()) $nama_desa = $q->row()->Nama_Desa;
+        }
+
+        if ($lvl == 4) {
+            return 'TP PKK DESA ' . strtoupper($nama_desa);
+        }
+
+        // Dusun/RW/RT
+        $nama_dusun = '';
+        if ($dusun_id) {
+            $q = $this->db->get_where('master_dusun', array('id' => $dusun_id));
+            if ($q->num_rows()) $nama_dusun = $q->row()->dusun;
+        }
+
+        if ($lvl == 5) {
+            return 'TP PKK DUSUN ' . strtoupper($nama_dusun) . ', DESA ' . strtoupper($nama_desa);
+        }
+        if ($lvl == 6) {
+            return 'TP PKK RW ' . $this->session->userdata('rw') . ' DUSUN ' . strtoupper($nama_dusun);
+        }
+        return 'TP PKK RT ' . $this->session->userdata('rt') . ' RW ' . $this->session->userdata('rw');
+    }
+
+    /**
+     * Ambil baris data Pokja II untuk cetak, sesuai tahun/level & wilayah user.
+     */
+    private function _get_cetak_rows($year, $level)
+    {
+        $this->db->select('tbl_keg_pokja_2.*, master_kecamatan.Nama_Kecamatan, master_desa.Nama_Desa, master_dusun.dusun as nama_dusun');
+        $this->db->from('tbl_keg_pokja_2');
+        $this->db->join('master_kecamatan', 'master_kecamatan.Kd_Kec = tbl_keg_pokja_2.kode_kecamatan', 'left');
+        $this->db->join('master_desa', 'master_desa.Kd_Desa = tbl_keg_pokja_2.kode_desa', 'left');
+        $this->db->join('master_dusun', 'master_dusun.id = tbl_keg_pokja_2.dusun', 'left');
+        $this->db->where('tbl_keg_pokja_2.visible', 1);
+        $this->db->where('tbl_keg_pokja_2.date_year', $year);
+        $this->db->where('tbl_keg_pokja_2.level', $level);
+
+        $lvl_id = (int) $this->session->userdata('level_id');
+        if ($lvl_id >= 3 && $this->session->userdata('kec_id')) {
+            $this->db->where('tbl_keg_pokja_2.kode_kecamatan', $this->session->userdata('kec_id'));
+        }
+        if ($lvl_id >= 4 && $this->session->userdata('desa_id')) {
+            $this->db->where('tbl_keg_pokja_2.kode_desa', $this->session->userdata('desa_id'));
+        }
+
+        $this->db->order_by('master_kecamatan.Nama_Kecamatan, master_desa.Nama_Desa, nama_dusun');
+        return $this->db->get()->result();
+    }
+
+    /**
+     * Cetak / Unduh format Excel sesuai format DATA KEGIATAN PKK POKJA II
+     */
+    public function cetak_excel()
+    {
+        $year = $this->input->get('tahun') ? $this->input->get('tahun') : date('Y');
+        $level = $this->input->get('level') ? $this->input->get('level') : 'desa';
+
+        $data['rows'] = $this->_get_cetak_rows($year, $level);
+        $data['tahun'] = $year;
+        $data['level'] = $level;
+        $data['nama_pkk'] = $this->_get_nama_pkk();
+
+        $this->load->view('pokja/pokja2/cetak_excel', $data);
+    }
+
+    /**
+     * Cetak / Print HTML sesuai format DATA KEGIATAN PKK POKJA II
+     */
+    public function cetak_pdf()
+    {
+        $year = $this->input->get('tahun') ? $this->input->get('tahun') : date('Y');
+        $level = $this->input->get('level') ? $this->input->get('level') : 'desa';
+
+        $data['rows'] = $this->_get_cetak_rows($year, $level);
+        $data['tahun'] = $year;
+        $data['level'] = $level;
+        $data['nama_pkk'] = $this->_get_nama_pkk();
+
+        $this->load->view('pokja/pokja2/cetak_pdf', $data);
+    }
 }

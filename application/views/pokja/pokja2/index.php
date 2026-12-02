@@ -98,6 +98,15 @@
                 }
                 ?>
             </ul>
+            <!-- Tombol Unduh/Cetak -->
+            <div class="ms-4">
+                <a href="<?= site_url('pokja/pokja2/cetak_excel') ?>" class="btn btn-sm btn-light-success fw-bolder me-2" target="_blank">
+                    <i class="fa fa-file-excel"></i> Unduh Excel
+                </a>
+                <a href="<?= site_url('pokja/pokja2/cetak_pdf') ?>" class="btn btn-sm btn-light-danger fw-bolder" target="_blank">
+                    <i class="fa fa-print"></i> Cetak
+                </a>
+            </div>
         </div>
     </div>
     <!--end::Header-->
